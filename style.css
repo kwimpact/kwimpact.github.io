@@ -493,3 +493,21 @@ body { background: #faf8f6; }
 .btn { font-size: 14.5px; }
 
 .card-score { font-size: 11.5px; color: var(--red); font-weight: 700; background: #fdf2f4; border-radius: 8px; padding: 4px 8px; margin-bottom: 8px; display: inline-block; }
+
+/* ===== شات فهمي ===== */
+.chat-fab { position: fixed; inset-inline-start: 14px; bottom: 14px; z-index: 40; display: flex; align-items: center; gap: 8px; background: var(--red); color: #fff; border: 0; border-radius: 999px; padding: 9px 15px 9px 10px; font-family: inherit; font-size: 13.5px; font-weight: 700; box-shadow: 0 8px 22px rgb(0 0 0 / 0.22); }
+.chat-fab img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
+.chat-panel { position: fixed; inset-inline: 10px; bottom: 10px; z-index: 50; background: #fff; border-radius: 18px; box-shadow: 0 12px 40px rgb(0 0 0 / 0.25); display: flex; flex-direction: column; max-height: 78vh; overflow: hidden; }
+.chat-head { display: flex; align-items: center; justify-content: space-between; background: var(--red); color: #fff; padding: 10px 12px; }
+.chat-title { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+.chat-title img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.chat-x { background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; }
+.chat-body { padding: 12px; overflow-y: auto; flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; background: #faf8f6; }
+.msg { max-width: 86%; padding: 9px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.7; }
+.msg-bot { background: #fff; border: 1px solid var(--line); align-self: flex-start; }
+.msg-me { background: var(--red); color: #fff; align-self: flex-end; }
+.msg-bot b { color: var(--red); }
+.msg-bot a { color: var(--red); font-weight: 700; }
+.chat-form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+.chat-form input { flex: 1; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-family: inherit; font-size: 14px; }
+.chat-form button { background: var(--red); color: #fff; border: 0; border-radius: 12px; padding: 0 16px; font-family: inherit; font-size: 14px; font-weight: 700; }

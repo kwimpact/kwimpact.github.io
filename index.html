@@ -6,7 +6,7 @@
 <title>kw IMPACT Investments — وحدات جاهزة للاستلام</title>
 <meta name="description" content="وحدات سكنية جاهزة للاستلام في العاصمة الإدارية والقاهرة الجديدة والعلمين والساحل الشمالي، بأسعار «تبدأ من» وكود لكل وحدة." />
 <link rel="icon" href="data:," />
-<link rel="stylesheet" href="./style.css?v=12" />
+<link rel="stylesheet" href="./style.css?v=17" />
 </head>
 <body>
 <div id="mainWrap">
@@ -75,10 +75,22 @@
     </div>
 </div>
 
-<a class="chat-fab" id="chatFab" href="#" style="display:none">
-    <img src="./fahmy.jpg" alt="" /><span>كلّم فهمي</span>
-</a>
+<button type="button" class="chat-fab" id="chatFab">
+    <img src="./fahmy.jpg" alt="" /><span>كلّم فهمي AI</span>
+</button>
 
-<script src="./app.js?v=16"></script>
+<div class="chat-panel" id="chatPanel" style="display:none">
+    <div class="chat-head">
+        <span class="chat-title"><img src="./fahmy.jpg" alt="" /> فهمي AI</span>
+        <button type="button" class="chat-x" id="chatClose" aria-label="اقفل">×</button>
+    </div>
+    <div class="chat-body" id="chatBody"></div>
+    <form class="chat-form" id="chatForm">
+        <input id="chatInput" type="text" placeholder="اكتب مثلاً: شقة ١٢٠ متر في العاصمة الإدارية" autocomplete="off" />
+        <button type="submit" id="chatSend">ابعث</button>
+    </form>
+</div>
+
+<script src="./app.js?v=17"></script>
 </body>
 </html>

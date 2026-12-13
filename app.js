@@ -677,8 +677,105 @@
         xhr.send(null);
     }
 
+
+    // ===== شات فهمي (شغال من بيانات الشيت) =====
+    var chatStarted = false;
+
+    function chatAdd(text, who) {
+        var body = document.getElementById('chatBody');
+        var d = document.createElement('div');
+        d.className = 'msg ' + (who === 'me' ? 'msg-me' : 'msg-bot');
+        d.innerHTML = text;
+        body.appendChild(d);
+        body.scrollTop = body.scrollHeight;
+    }
+
+    function chatAnswer(q) {
+        var t = norm(q), pool = visibleUnits(), hits = [], i;
+        if (!pool.length) return 'لسه بحمّل الوحدات، جرّب بعد ثانية.';
+
+        var wantFawri = t.indexOf('فور') >= 0;
+        var wantQarib = t.indexOf('قريب') >= 0;
+
+        var regionHit = null, regions = {}, k;
+        for (i = 0; i < pool.length; i++) regions[pool[i].region] = 1;
+        for (k in regions) {
+            if (!regions.hasOwnProperty(k)) continue;
+            var rn = norm(k);
+            if (t.indexOf(rn) >= 0 || (rn.indexOf(' ') > 0 && t.indexOf(rn.split(' ')[0]) >= 0)) { regionHit = k; break; }
+        }
+        var projectHit = null;
+        for (i = 0; i < pool.length; i++) {
+            var pn = norm(pool[i].project);
+            if (pn.length > 3 && t.indexOf(pn) >= 0) { projectHit = pool[i].project; break; }
+        }
+        var nums = String(toEn(q)).match(/\d{2,4}/g) || [];
+        var wantArea = null, wantPrice = null;
+        for (i = 0; i < nums.length; i++) {
+            var v = parseInt(nums[i], 10);
+            if (v >= 30 && v <= 600) wantArea = v;
+            if (v >= 1000) wantPrice = v;
+        }
+        if (!wantPrice && t.indexOf('مليون') >= 0) {
+            var m = String(toEn(q)).match(/(\d+([.,]\d+)?)\s*مليون/);
+            if (m) wantPrice = parseFloat(m[1].replace(',', '.')) * 1000000;
+        }
+
+        for (i = 0; i < pool.length; i++) {
+            var u = pool[i];
+            if (regionHit && u.region !== regionHit) continue;
+            if (projectHit && u.project !== projectHit) continue;
+            if (wantFawri && (u.deliveryStatus || '').indexOf('فوري') < 0) continue;
+            if (wantQarib && (u.deliveryStatus || '').indexOf('فوري') >= 0) continue;
+            if (wantArea && (!u.area || Math.abs(u.area - wantArea) > 20)) continue;
+            if (wantPrice && (u.price == null || u.price > wantPrice)) continue;
+            hits.push(u);
+        }
+        if (!hits.length) {
+            return 'مفيش وحدة مطابقة للوصف ده دلوقتي. جرّب تقولي المشروع أو المنطقة أو المساحة، أو كلّم فهمي على واتساب وأدورلك بنفسي.';
+        }
+        hits.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
+        var out = 'لقيت <b>' + hits.length + '</b> وحدة مناسبة' + (regionHit ? ' في ' + esc(regionHit) : '') + (wantArea ? ' حوالي ' + wantArea + ' متر' : '') + ':';
+        out += '<ul style="margin:8px 0;padding-inline-start:18px">';
+        for (i = 0; i < hits.length && i < 3; i++) {
+            var u2 = hits[i];
+            out += '<li style="margin-bottom:6px">' + esc(u2.project) + ' — ' + (u2.area ? nf(u2.area) + ' م²' : 'مساحة غير مذكورة') + ' — يبدأ من ' + money(u2.price) + ' — ' + esc(u2.deliveryStatus || u2.delivery || '') + '</li>';
+        }
+        out += '</ul>';
+        out += 'تحب أبعتلك تفاصيل أكتر أو أحجزلك معاينة؟ <a href="' + waLink(hits[0]) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a>';
+        return out;
+    }
+
+    function chatBind() {
+        var fab = document.getElementById('chatFab');
+        var panel = document.getElementById('chatPanel');
+        if (!fab || !panel) return;
+        fab.onclick = function () {
+            panel.style.display = 'flex';
+            fab.style.display = 'none';
+            if (!chatStarted) {
+                chatStarted = true;
+                chatAdd('أهلاً بيك 👋 أنا فهمي AI. اسألني عن وحدات: مشروع، منطقة، مساحة، سعر، أو استلام فوري، وأنا أقولك المتاح.', 'bot');
+            }
+        };
+        document.getElementById('chatClose').onclick = function () {
+            panel.style.display = 'none';
+            fab.style.display = 'flex';
+        };
+        document.getElementById('chatForm').onsubmit = function (e) {
+            e.preventDefault();
+            var inp = document.getElementById('chatInput');
+            var q = clean(inp.value);
+            if (!q) return;
+            chatAdd(esc(q), 'me');
+            inp.value = '';
+            chatAdd(chatAnswer(q), 'bot');
+        };
+    }
+
     function start() {
         bind();
+        chatBind();
         loadReels();
         load();
     }
