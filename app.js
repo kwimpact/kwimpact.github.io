@@ -403,7 +403,12 @@
         if (!keepLimit) state.limit = PAGE;
         var shown = Math.min(all.length, state.limit || PAGE);
         list = all.slice(0, shown);
-        var groups = {}, order = [], g;
+        var groups = {}, order = [], g, totals = {}, totOrder = [], tg;
+        for (i = 0; i < all.length; i++) {
+            tg = all[i].deliveryStatus || '';
+            totals[tg] = (totals[tg] || 0) + 1;
+            if (totOrder.indexOf(tg) < 0) totOrder.push(tg);
+        }
         for (i = 0; i < list.length; i++) {
             g = list[i].deliveryStatus || '';
             if (!groups[g]) { groups[g] = []; order.push(g); }
@@ -417,7 +422,7 @@
         });
         for (var k = 0; k < order.length; k++) {
             if (showHeaders) {
-                html += '<div class="grid-head"><h3>' + esc(order[k] || 'وحدات') + '</h3><span>' + groups[order[k]].length + ' وحدة</span></div>';
+                html += '<div class="grid-head"><h3>' + esc(order[k] || 'وحدات') + '</h3><span>' + (totals[order[k]] || groups[order[k]].length) + ' وحدة</span></div>';
             }
             for (i = 0; i < groups[order[k]].length; i++) html += cardHtml(groups[order[k]][i]);
         }
