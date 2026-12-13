@@ -665,3 +665,15 @@ body, .page { font-family: var(--font); }
     .chat-panel { inset-inline-start: auto; inset-inline-end: 16px; bottom: 16px; width: 420px; max-height: 86vh; }
     .chat-body { max-height: 66vh; }
 }
+
+/* جدول العائد */
+.roi-box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12.5px; }
+.roi-box > b { display: block; font-size: 13px; color: var(--red); margin-bottom: 6px; }
+.roi-table { width: 100%; border-collapse: collapse; }
+.roi-table td { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.roi-table td:first-child { color: var(--ink2); }
+.roi-table td:last-child { text-align: end; font-weight: 800; font-variant-numeric: tabular-nums; }
+.roi-table tr:last-child td { border-bottom: 0; }
+.roi-box small { display: block; margin-top: 6px; font-size: 10.5px; color: var(--ink3); }
+.sheet-cta-top { display: flex; gap: 8px; }
+.sheet-cta-top > * { flex: 1 1 0; justify-content: center; }

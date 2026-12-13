@@ -627,7 +627,8 @@
             '<div class="proj-stats"><div><b>' + p.count + '</b><span>وحدة متاحة</span></div>' +
             '<div><b>' + money(p.minPrice) + '</b><span>يبدأ من</span></div>' +
             '<div><b>' + areaRange(p) + '</b><span>المساحات</span></div></div>' +
-            '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + projectWa(name) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>' +
+            '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + projectWa(name) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a>' +
+            '<button type="button" class="btn btn-secondary" id="roiBtn">احسب العائد</button></div>' +
             '<h3 class="proj-units-head">الوحدات المتاحة</h3>' +
             '<div class="proj-units" id="projUnits">' + rows + '</div>' +
             (uniq.length > 6 ? '<div class="more-wrap"><button type="button" class="btn btn-secondary" id="moreUnits">شوف باقي ' + (uniq.length - 6) + ' وحدة</button></div>' : '') +
@@ -642,6 +643,10 @@
             document.getElementById('mainWrap').style.display = '';
             if (String(window.location.hash || '').indexOf('#p=') === 0) window.location.hash = '';
             window.scrollTo(0, 0);
+        };
+        var roiBtn = document.getElementById('roiBtn');
+        if (roiBtn) roiBtn.onclick = function () {
+            openChat('احسبلي ROI لوحدة في ' + name + (p.minPrice != null ? ' بـ ' + nf(p.minPrice) + ' جنيه' : '') + ' وإيجارها المتوقع في الشهر');
         };
         var mu = document.getElementById('moreUnits');
         if (mu) mu.onclick = function () {
@@ -938,7 +943,8 @@
     var CHAT_STARTERS = [
         'عايز شقة استلام فوري في التجمع',
         'يعني إيه وديعة صيانة؟',
-        'إزاي أحسب العائد الإيجاري؟'
+        'إزاي أحسب العائد الإيجاري؟',
+        'احسبلي ROI لوحدة بـ ٦ مليون وإيجارها ٣٠ ألف في الشهر'
     ];
 
     function chatChips() {
@@ -1178,19 +1184,67 @@
         return out;
     }
 
+    var CHAT_WELCOME = 'أهلاً بيك 👋 أنا فهمي، مساعدك العقاري من kw IMPACT Investments.<br><br>' +
+        'اسألني أي حاجة: منطقة، سعر متر، وحدات متاحة، أقساط، الشهر العقاري، ضريبة التصرف، عائد إيجاري، أو نصيحة قبل ما تحجز.<br><br>' +
+        'وأحسبلك العائد الاستثماري ROI والعائد الإيجاري على أي وحدة بنفسك — قولي السعر والإيجار المتوقع وأنا أحسبها.';
+
+    function openChat(prefill) {
+        var panel = document.getElementById('chatPanel');
+        var fab = document.getElementById('chatFab');
+        if (!panel) return;
+        panel.style.display = 'flex';
+        if (fab) fab.style.display = 'none';
+        if (!chatStarted) {
+            chatStarted = true;
+            chatAdd(CHAT_WELCOME, 'bot');
+            chatChips();
+        }
+        var inp = document.getElementById('chatInput');
+        if (prefill) { inp.value = prefill; }
+        var body = document.getElementById('chatBody');
+        if (body) body.scrollTop = body.scrollHeight;
+        if (prefill && inp) { try { inp.focus(); } catch (e) { } }
+    }
+
+    function moneyTokens(text) {
+        var t = toEn(String(text || '')).replace(/[٬,]/g, ''), out = [], re = /(\d+(?:\.\d+)?)\s*(مليون|الف|ألف|k|K)?/g, m;
+        while ((m = re.exec(t))) {
+            var v = parseFloat(m[1]), u = m[2] || '';
+            if (u === 'مليون') v *= 1000000;
+            else if (u === 'الف' || u === 'ألف' || u === 'k' || u === 'K') v *= 1000;
+            if (!isNaN(v)) out.push(v);
+        }
+        return out;
+    }
+
+    function roiAnswer(q) {
+        var s = toEn(String(q || ''));
+        if (!/(roi|عائد|ايجار|إيجار|ايراد|إيراد|استثمار)/i.test(s)) return '';
+        var nums = moneyTokens(q).filter(function (n) { return n >= 500; });
+        if (nums.length < 2) return '';
+        var price = Math.max.apply(null, nums);
+        var rest = nums.filter(function (n) { return n !== price; });
+        var rent = Math.min.apply(null, rest);
+        var annual = /في السنة|سنوي|سنويا|سنويًا/.test(s) ? rent : rent * 12;
+        if (!annual || annual <= 0 || annual >= price) return '';
+        var gross = (annual / price) * 100;
+        var payback = price / annual;
+        var net = gross * 0.92;
+        return '<div class="roi-box"><b>حساب العائد</b>' +
+            '<table class="roi-table">' +
+            '<tr><td>تكلفة الوحدة</td><td>' + nf(price) + ' ج.م</td></tr>' +
+            '<tr><td>الإيجار السنوي</td><td>' + nf(annual) + ' ج.م</td></tr>' +
+            '<tr><td>العائد الإجمالي</td><td>' + gross.toFixed(1) + '%</td></tr>' +
+            '<tr><td>العائد الصافي (بعد ٨٪ مصاريف)</td><td>' + net.toFixed(1) + '%</td></tr>' +
+            '<tr><td>سنوات الاسترداد</td><td>' + payback.toFixed(1) + ' سنة</td></tr>' +
+            '</table><small>حساب تقريبي، وبيتأكد مع المستشار قبل أي قرار.</small></div>';
+    }
+
     function chatBind() {
         var fab = document.getElementById('chatFab');
         var panel = document.getElementById('chatPanel');
         if (!fab || !panel) return;
-        fab.onclick = function () {
-            panel.style.display = 'flex';
-            fab.style.display = 'none';
-            if (!chatStarted) {
-                chatStarted = true;
-                chatAdd('أهلاً بيك 👋 أنا فهمي، مساعدك العقاري من kw IMPACT Investments.<br><br>اسألني أي حاجة: منطقة، سعر متر، وحدات متاحة، أقساط، الشهر العقاري، ضريبة التصرف، عائد إيجاري، أو نصيحة قبل ما تحجز.', 'bot');
-                chatChips();
-            }
-        };
+        fab.onclick = function () { openChat(''); };
         document.getElementById('chatClose').onclick = function () {
             panel.style.display = 'none';
             fab.style.display = 'flex';
@@ -1204,6 +1258,8 @@
             if (starters) starters.parentNode.removeChild(starters);
             chatAdd(esc(q), 'me');
             inp.value = '';
+            var roi = roiAnswer(q);
+            if (roi) { chatAdd(roi, 'bot'); return; }
             if (CHAT_API) {
                 chatAdd('بفكر…', 'bot');
                 chatRemote(q, function (reply) {
