@@ -293,7 +293,8 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
         if (s > 1) { s = 1; }
         frame.style.width = VW + 'px';
         frame.style.height = VH + 'px';
-        frame.style.transform = 'scale(' + s + ')';
+        frame.style.zoom = s;
+        frame.style.transform = 'none';
         wrap.style.height = Math.round(VH * s) + 'px';
     }
     fit();
