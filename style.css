@@ -654,13 +654,13 @@ body, .page { font-family: var(--font); }
 /* زرار الشات: دائري صغير تحت يمين + مسافة تحت الصفحة */
 .chat-fab {
     left: auto; right: 14px; bottom: 16px;
-    width: 56px; height: 56px; padding: 0;
+    width: 68px; height: 68px; padding: 0;
     border-radius: 50%;
     justify-content: center;
     overflow: hidden;
-    box-shadow: 0 8px 20px rgb(0 0 0 / 0.22);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.26);
 }
-.chat-fab img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: block; }
+.chat-fab img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: block; }
 .chat-fab span { display: none; }
 .page { padding-bottom: 124px; }
 #unitPage .page { padding-bottom: 176px; }
@@ -874,3 +874,23 @@ table.pdf-table td.p { font-weight: 700; color: #8e1b2e; white-space: nowrap; }
 .np-head h3 { margin: 0; font-size: 15px; font-weight: 800; }
 .np-head span { font-size: 11.5px; color: var(--ink3); font-weight: 600; }
 .np-list .urow { margin-bottom: 8px; }
+
+/* زرار واتساب في مساحة فاضية تحت قايمة المشروعات */
+.wa-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 6px;
+    padding: 12px 14px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    text-decoration: none;
+}
+.wa-strip:active { transform: scale(0.995); }
+.wa-strip img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; display: block; }
+.wa-strip-txt { flex: 1 1 auto; min-width: 0; }
+.wa-strip-txt b { display: block; font-size: 14px; font-weight: 800; color: var(--ink); }
+.wa-strip-txt small { display: block; font-size: 11px; color: var(--ink3); margin-top: 2px; line-height: 1.5; }
+.wa-strip-go { flex: 0 0 auto; background: var(--red); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 8px 12px; white-space: nowrap; }
