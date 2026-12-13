@@ -223,7 +223,7 @@
             if (regionNames[i2] === picked) continue;
             chips += '<button type="button" class="chip" data-city="' + esc(regionNames[i2]) + '">' + esc(regionNames[i2]) + ' <b>' + regions[regionNames[i2]] + '</b></button>';
         }
-        chips += '<button type="button" class="chip chip-more" id="moreRegions">كل المناطق (' + regionNames.length + ') ▾</button>';
+        chips += '<button type="button" class="chip chip-more" id="moreRegions">باقي المناطق (' + regionNames.length + ') ▾</button>';
         document.getElementById('chips').innerHTML = chips;
 
         var listHtml = '';
