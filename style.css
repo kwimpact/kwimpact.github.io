@@ -96,8 +96,8 @@ body { background: #faf8f6; }
     z-index: 1;
 }
 .chip-row { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
-.chips .chip { flex: 0 0 auto; white-space: nowrap; font-size: 11px; padding: 6px 10px; gap: 5px; }
-.chips .chip b { font-size: 10px; }
+.chips .chip { flex: 0 0 auto; white-space: nowrap; font-size: 10.5px; padding: 6px 7px; gap: 4px; }
+.chips .chip b { font-size: 9.5px; }
 @media (min-width: 560px) {
     .chips .chip { font-size: 12.5px; padding: 8px 13px; gap: 6px; }
     .chips .chip b { font-size: 11.5px; }
@@ -852,3 +852,10 @@ table.pdf-table td.p { font-weight: 700; color: #8e1b2e; white-space: nowrap; }
 .toast-tap { pointer-events: auto; }
 .toast-link { width: 100%; margin-top: 7px; border: 0; border-radius: 8px; padding: 9px 8px; font-family: var(--font); font-size: 11px; font-weight: 600; direction: ltr; text-align: center; background: #fff; color: #2b2422; box-sizing: border-box; }
 .cmp-table td .btn { font-size: 11px; padding: 7px 6px; }
+
+/* ============ مشروع من غير صور: مربع واضح إنه مش صورة للمشروع ============ */
+.gal-empty { background: linear-gradient(160deg, #f8f4f1 0%, #f0e9e3 100%); background-image: repeating-linear-gradient(135deg, transparent 0 10px, rgb(74 64 56 / 0.045) 10px 11px); }
+.gal-empty-in { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; text-align: center; }
+.gal-empty-region { font-size: 14px; font-weight: 800; color: var(--ink2); }
+.gal-tall .gal-empty-region { font-size: 17px; }
+.gal-empty-note { font-size: 10.5px; font-weight: 600; color: var(--ink3); }

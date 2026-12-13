@@ -70,13 +70,14 @@
         return 'غير محدد';
     }
     function photosOf(project) { return PHOTOS[norm(project)] || []; }
-    // مشروع من غير صورة حقيقية مبيظهرش في الصفحة خالص
     function hasPhotos(project) { return photosOf(project).length > 0; }
+    // المناطق دي وحداتها بتظهر حتى لو مشروعها من غير صور كتالوج (بمربع فاضي واضح، مش صورة)
+    var NO_PHOTO_REGIONS = { 'الشروق': 1, 'الشيخ زايد': 1, '٦ أكتوبر': 1, 'نيو زايد': 1, 'السخنة': 1 };
     function visibleUnits() {
         var out = [], i;
         for (i = 0; i < UNITS.length; i++) {
             if (REGION_OUT.test(UNITS[i].region || '')) continue;
-            if (hasPhotos(UNITS[i].project)) out.push(UNITS[i]);
+            if (hasPhotos(UNITS[i].project) || NO_PHOTO_REGIONS[regionLabel(UNITS[i].region)]) out.push(UNITS[i]);
         }
         return out;
     }
@@ -163,9 +164,11 @@
         return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(parts.join(' '));
     }
 
-    function galleryHtml(images, alt, tall) {
+    function galleryHtml(images, alt, tall, region) {
         if (!images.length) {
-            return '<div class="gal' + (tall ? ' gal-tall' : '') + ' gal-empty"><span>صور المشروع هتتضاف قريب</span></div>';
+            return '<div class="gal' + (tall ? ' gal-tall' : '') + ' gal-empty"><div class="gal-empty-in">' +
+                (region ? '<span class="gal-empty-region">' + esc(region) + '</span>' : '') +
+                '<span class="gal-empty-note">مفيش صور للمشروع</span></div></div>';
         }
         var html = '<div class="gal' + (tall ? ' gal-tall' : '') + '"><div class="gal-track">';
         for (var i = 0; i < images.length; i++) {
@@ -286,7 +289,7 @@
     }
 
     function filtered() {
-        var list = filterUnits(CURATED.length ? CURATED : UNITS);
+        var list = filterUnits(visibleUnits());
         list.sort(function (a, b) {
             if (state.sort === 'pa') return (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price);
             if (state.sort === 'pd') return (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price);
@@ -297,8 +300,8 @@
     }
 
     function countBy(fn) {
-        var map = {}, i, k;
-        for (i = 0; i < UNITS.length; i++) { k = fn(UNITS[i]); map[k] = (map[k] || 0) + 1; }
+        var map = {}, i, k, pool = visibleUnits();
+        for (i = 0; i < pool.length; i++) { k = fn(pool[i]); map[k] = (map[k] || 0) + 1; }
         return map;
     }
 
@@ -435,14 +438,15 @@
         for (i = 0; i < vis.length; i++) { if (!seen[vis[i].project]) { seen[vis[i].project] = 1; names.push(vis[i].project); } }
         var html = '';
         for (i = 0; i < names.length; i++) {
-            var name = names[i], count = 0, min = null, dev = '';
+            var name = names[i], count = 0, min = null, dev = '', reg = '';
             for (var j = 0; j < vis.length; j++) {
                 if (vis[j].project !== name) continue;
                 count++;
-                dev = dev || UNITS[j].developer;
-                if (UNITS[j].price != null && (min == null || UNITS[j].price < min)) min = UNITS[j].price;
+                dev = dev || vis[j].developer;
+                reg = reg || regionLabel(vis[j].region);
+                if (vis[j].price != null && (min == null || vis[j].price < min)) min = vis[j].price;
             }
-            html += '<article class="proj">' + galleryHtml(photosOf(name), name, false) +
+            html += '<article class="proj">' + galleryHtml(photosOf(name), name, false, reg) +
                 '<div class="proj-body"><h3>' + esc(name) + '</h3><p class="proj-dev">' + esc(dev || 'غير مذكور') + '</p>' +
                 '<div class="proj-foot"><span class="proj-count">' + count + ' وحدة</span>' +
                 (min != null ? '<span class="proj-from">تبدأ من <strong>' + nf(min) + ' ج.م</strong></span>' : '') + '</div>' +
@@ -546,7 +550,7 @@
     function projectCardHtml(p) {
         var badge = p.fawri ? '<span class="badge badge-now">فوري · ' + p.fawri + ' وحدة</span>' : '<span class="badge">قريب الاستلام</span>';
         return '<article class="card card-project" data-project="' + esc(p.name) + '">' +
-            '<div class="card-media">' + galleryHtml(photosOf(p.name), p.name, false) + badge + '</div>' +
+            '<div class="card-media">' + galleryHtml(photosOf(p.name), p.name, false, regionLabel(p.region)) + badge + '</div>' +
             '<div class="card-body">' +
             '<div class="card-head"><h3>' + esc(p.name) + '</h3><span class="card-region">' + esc(p.region || '') + '</span></div>' +
             '<div class="card-price"><span><span class="from">يبدأ من</span><strong>' + money(p.minPrice) + '</strong></span></div>' +
@@ -827,7 +831,7 @@
         var page = document.getElementById('unitPage');
         page.innerHTML = '<div class="page"><div class="unit-page">' +
             '<div class="unit-bar"><button type="button" class="back" id="backBtn">رجوع للمشروعات</button><span class="unit-bar-code">' + p.count + ' وحدة</span></div>' +
-            '<div class="sheet-media">' + galleryHtml(photosOf(name), name, true) + '</div>' +
+            '<div class="sheet-media">' + galleryHtml(photosOf(name), name, true, regionLabel(p.region)) + '</div>' +
             '<div class="sheet-body"><h2>' + esc(name) + '</h2>' +
             '<p class="sheet-dev">' + esc((p.developer ? p.developer + ' · ' : '') + regionLabel(p.region)) + '</p>' +
             '<div class="proj-stats"><div><b>' + p.count + '</b><span>وحدة متاحة</span></div>' +
@@ -913,7 +917,7 @@
             (u.area ? '<span class="sheet-area">' + nf(u.area) + ' م²</span>' : '') + '</div>';
         page.innerHTML = '<div class="page"><div class="unit-page">' +
             '<div class="unit-bar"><button type="button" class="back" id="backBtn">رجوع للوحدات</button><span class="unit-bar-code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
-            '<div class="sheet-media">' + galleryHtml(photosOf(u.project), u.project, true) + '</div>' +
+            '<div class="sheet-media">' + galleryHtml(photosOf(u.project), u.project, true, regionLabel(u.region)) + '</div>' +
             '<div class="sheet-body"><h2>' + esc(u.project) + '</h2>' +
             (sub.length ? '<p class="sheet-dev">' + sub.join(' · ') + '</p>' : '') +
             priceHtml +
@@ -1189,7 +1193,7 @@
     var chatStarted = false;
 
     function chatContext() {
-        var pool = CURATED.length ? CURATED : visibleUnits(), lines = [], i;
+        var pool = visibleUnits(), lines = [], i;
         for (i = 0; i < pool.length && i < 60; i++) {
             var u = pool[i];
             lines.push(u.code + ' | ' + u.project + ' | ' + u.region + ' | ' + (u.area ? nf(u.area) + 'م' : '؟') + ' | ' + (u.price != null ? nf(u.price) : '؟') + ' | ' + (u.deliveryStatus || u.delivery || ''));
