@@ -1421,6 +1421,8 @@
         var xhr = new XMLHttpRequest();
         xhr.open('POST', CHAT_API, true);
         xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+        xhr.timeout = 30000;
+        xhr.ontimeout = function () { done(null); };
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== 4) return;
             if (xhr.status >= 200 && xhr.status < 300) {
@@ -1549,7 +1551,7 @@
             if (score > bestScore) { bestScore = score; best = { a: f.a, q: f.q, tag: f.t, src: (f.s || []).join(', ') }; }
         }
         if (best && bestScore >= 3) {
-            return esc(best.a) + '<div class="kb-src">' + esc(best.q) + (best.tag ? ' · ' + esc(best.tag) : '') + (best.src ? ' · ' + esc(best.src) : '') + '</div>';
+            return esc(best.a);
         }
 
         var gBest = null, gScore = 0;
@@ -1570,7 +1572,7 @@
         if (cBest && cScore >= 3) {
             return '<b>' + esc(cBest.name) + '</b>: ' + esc(cBest.line || '') +
                 '<div class="kb-src">متوسط المتر ' + (cBest.avg != null ? String(cBest.avg).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ج.م' : '—') +
-                ' · النطاق ' + esc(cBest.range || '—') + ' · ' + esc(cBest.date || '') + ' · ' + esc(cBest.source || '') + '</div>';
+                ' · النطاق ' + esc(cBest.range || '—') + ' · تحديث ' + esc(cBest.date || '') + '</div>';
         }
 
         var iBest = null, iScore = 0;
@@ -1626,10 +1628,17 @@
             if (wantPrice && (u.price == null || u.price > wantPrice)) continue;
             hits.push(u);
         }
-        var unitSignal = !!(projectHit || regionHit || wantArea || wantPrice || wantFawri || wantQarib);
+        var UNIT_WORDS = ['شقه', 'شقة', 'وحدات', 'وحده', 'وحدة', 'متر', 'مساحه', 'مساحة', 'سعر', 'اسعار', 'أسعار', 'مليون', 'فوري', 'قريب'];
+        var hasUnitWord = false, wi;
+        for (wi = 0; wi < UNIT_WORDS.length; wi++) if (t.indexOf(looseNorm(UNIT_WORDS[wi])) >= 0) { hasUnitWord = true; break; }
+        var unitSignal = !!(projectHit || wantArea || wantPrice || wantFawri || wantQarib || hasUnitWord);
         if (!unitSignal) {
             var kbOnly = kbAnswer(q);
             if (kbOnly) return kbOnly;
+            if (regionHit) {
+                var regOnlyAns = regionAnswer(regionHit);
+                if (regOnlyAns) return regOnlyAns;
+            }
             return 'مش متأكد فهمت قصدك. اكتبلي مثلًا: «شقة ١٢٠ متر في العاصمة» أو «الشهر العقاري بيتسجل امتى» أو «الاقساط كام سنة»، وأنا أرد عليك. ولو حابب تكلم حد من الفريق: <a href="' + waLink({ code: '', project: '' }) + '" target="_blank" rel="noreferrer">واتساب</a>';
         }
         if (!hits.length) {
@@ -1805,8 +1814,10 @@
             if (roi) { chatAdd(roi, 'bot'); return; }
             var regOnly = regionOnly(q), regText = regOnly ? regionAnswer(regOnly) : null;
             if (regText) { chatAdd(regText, 'bot'); return; }
+            var fast = chatAnswer(q);
+            if (fast && fast.indexOf('مش متأكد فهمت قصدك') !== 0) { chatAdd(fast, 'bot'); return; }
             if (CHAT_API) {
-                chatAdd('بفكر…', 'bot');
+                chatAdd('ثانية واحدة، بدوّر على المعلومة…', 'bot');
                 chatRemote(q, function (reply) {
                     var body = document.getElementById('chatBody');
                     var last = body.lastChild;
