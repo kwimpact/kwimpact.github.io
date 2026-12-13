@@ -809,6 +809,104 @@
         return lines.join('\n');
     }
 
+    // ===== إجابات محلية فورية من قاعدة المعرفة (من غير AI) =====
+    var KB = null;
+    (function loadKB() {
+        try {
+            var kx = new XMLHttpRequest();
+            kx.open('GET', './kb/fahmy_kb.json?v=8', true);
+            kx.onreadystatechange = function () {
+                if (kx.readyState !== 4) return;
+                if (kx.status >= 200 && kx.status < 300) { try { KB = JSON.parse(kx.responseText); } catch (e) { KB = null; } }
+            };
+            kx.send();
+        } catch (e) { }
+    })();
+
+    function kbTokens(v) {
+        var a = norm(v).split(' '), out = [], i;
+        for (i = 0; i < a.length; i++) if (a[i] && a[i].length > 1) out.push(a[i]);
+        return out;
+    }
+
+    function arDate(iso) {
+        var M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+        var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return String(iso || '');
+        return parseInt(m[3], 10) + ' ' + (M[parseInt(m[2], 10) - 1] || '') + ' ' + m[1];
+    }
+
+    function kbCity(label) {
+        if (!KB || !KB.cities) return null;
+        var ln = norm(label), i, j, c, al;
+        for (i = 0; i < KB.cities.length; i++) {
+            c = KB.cities[i];
+            if (norm(c.name).indexOf(ln) >= 0 || ln.indexOf(norm(c.name)) >= 0) return c;
+            al = c.aliases || [];
+            for (j = 0; j < al.length; j++) if (norm(al[j]).indexOf(ln) >= 0 || ln.indexOf(norm(al[j])) >= 0) return c;
+        }
+        return null;
+    }
+
+    function cleanKb(t) {
+        var o = String(t == null ? '' : t);
+        o = o.replace(/[—–-]\s*(?:مؤكد|سوقي|تأكيد)\s*(?:\(([^)]*)\))?/g, function (m, g1) { return g1 ? '(' + g1 + ')' : ''; });
+        o = o.replace(/\((?:مؤكد|سوقي|تأكيد)\)/g, '');
+        return o.replace(/\s{2,}/g, ' ');
+    }
+
+    function psmLocal(q) {
+        var t = norm(q);
+        if (!/(سعر|بكام|اسعار)/.test(t) || !/(المتر|متر)/.test(t) || /\d/.test(t)) return null;
+        var reg = regionInQuestion(q);
+        if (!reg) return null;
+        var city = kbCity(reg);
+        if (!city) return 'مفيش عندي بيانات عن سعر المتر في ' + esc(reg) + '.';
+        var p = city.profile || {};
+        var dev = p.psm_developer || (city.avg != null ? { value: city.avg, range: city.range, date: city.date } : null);
+        var listed = p.psm_listed || null;
+        var out = '<b>سعر المتر في ' + esc(city.name) + '</b>:';
+        if (dev && dev.value != null) out += '<br>سعر المطور <b>' + nf(dev.value) + '</b> ج.م/م²' + (dev.range ? ' (النطاق ' + esc(dev.range) + ')' : '') + (dev.date ? ' — تحديث ' + esc(arDate(dev.date)) : '');
+        if (listed && listed.value != null) out += '<br>سعر الإعلانات <b>' + nf(listed.value) + '</b> ج.م/م²' + (listed.date ? ' — تحديث ' + esc(arDate(listed.date)) : '');
+        out += '<br><small>سعر المطور هو اللي المطور بيبيعه بيه. سعر الإعلانات رقم مطلوب في إعلانات معروضة، مش بيع فعلي.</small>';
+        return out;
+    }
+
+    function faqLocal(q) {
+        if (!KB || !KB.faqs) return null;
+        var qTok = kbTokens(q), i, j, k, best = null, bestScore = 0;
+        for (i = 0; i < KB.faqs.length; i++) {
+            var f = KB.faqs[i], qWords = kbTokens(f.q), kWords = kbTokens((f.k || []).join(' ')), s = 0, mc = 0, bl = 0;
+            for (j = 0; j < qTok.length; j++) {
+                var w = qTok[j], hit = 0;
+                if (w.length < 3) continue;
+                for (k = 0; k < qWords.length; k++) if (qWords[k] === w) { hit = 4; break; }
+                if (!hit) for (k = 0; k < kWords.length; k++) if (kWords[k] === w) { hit = 1; break; }
+                if (hit) { s += hit; mc++; if (w.length > bl) bl = w.length; }
+            }
+            if (s > bestScore) { bestScore = s; best = { a: f.a, mc: mc, bl: bl }; }
+        }
+        if (!best) return null;
+        if (bestScore >= 8 || (bestScore >= 4 && best.mc >= 2) || (best.mc >= 1 && best.bl >= 6)) return cleanKb(best.a);
+        return null;
+    }
+
+    function localAnswer(q) {
+        try {
+            var t = norm(q);
+            if (/^(ازيك|ازايك|اخبارك|عامل ايه|اهلا|هاي|هلا|مرحبا|السلام عليكم|صباح الخير|مساء الخير)/.test(t)) return 'أهلًا بيك، تحت أمرك. تحب أساعدك في إيه؟';
+            var purpose = { 'السكن': 'سكن', 'سكن': 'سكن', 'الاستثمار': 'استثمار', 'استثمار': 'استثمار', 'مصيف': 'مصيف' };
+            if (purpose[t]) return 'تمام، ' + purpose[t] + '. تحب تدور في منطقة معينة، ولا أرشحلك حسب ميزانيتك؟';
+            var psm = psmLocal(q);
+            if (psm) return psm;
+            if (/(ضريبه|ضريبة|شهر عقاري|تسجيل|توكيل|رسوم|عقد|قانون|تمليك|تصرف|محامي|بنك|تمويل|يمول|قرض|مبادر|فايد)/.test(t) || /(تأجر|تاجر|ايجار|إيجار)/.test(t)) {
+                var fa = faqLocal(q);
+                if (fa) return fa;
+            }
+            return null;
+        } catch (e) { return null; }
+    }
+
     function removeTyping() {
         var t = $('typing');
         if (t && t.parentNode) t.parentNode.removeChild(t);
@@ -818,6 +916,8 @@
         text = clean(text);
         if (!text || chatBusy) return;
         chatAdd(esc(text), 'me');
+        var localHit = localAnswer(text);
+        if (localHit) { chatAdd(localHit, 'bot'); return; }
         var typing = document.createElement('div');
         typing.className = 'msg msg-bot';
         typing.id = 'typing';
