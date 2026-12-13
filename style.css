@@ -85,7 +85,22 @@ body { background: #faf8f6; }
 }
 .search input::placeholder { color: var(--ink3); }
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0 2px; position: relative; z-index: 1; }
+.chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 14px 0 4px;
+    position: relative;
+    z-index: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+.chips::-webkit-scrollbar { display: none; height: 0; }
+.chips .chip { flex: 0 0 auto; white-space: nowrap; }
 .chips::-webkit-scrollbar { display: none; }
 .chip {
     flex: none;
