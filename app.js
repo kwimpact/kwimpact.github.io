@@ -74,7 +74,10 @@
     function hasPhotos(project) { return photosOf(project).length > 0; }
     function visibleUnits() {
         var out = [], i;
-        for (i = 0; i < UNITS.length; i++) if (hasPhotos(UNITS[i].project)) out.push(UNITS[i]);
+        for (i = 0; i < UNITS.length; i++) {
+            if (REGION_OUT.test(UNITS[i].region || '')) continue;
+            if (hasPhotos(UNITS[i].project)) out.push(UNITS[i]);
+        }
         return out;
     }
 
@@ -234,7 +237,7 @@
         var needle = norm(state.search), list = [];
         for (i = 0; i < pool.length; i++) {
             var u = pool[i];
-            if (state.city !== 'all' && u.region !== state.city) continue;
+            if (state.city !== 'all' && regionLabel(u.region) !== state.city) continue;
             if (state.project !== 'all' && u.project !== state.project) continue;
             if (state.type !== 'all' && u.type !== state.type) continue;
             if (state.unitType !== 'all' && u.unitType !== state.unitType) continue;
@@ -269,14 +272,29 @@
 
     // ===== مجموعات المناطق =====
     var REGION_GROUPS = [
-        { key: 'east', label: 'شرق القاهرة', test: /قاهرة|عاصمة|مستقبل|شروق|عبور|بدر|مدينتي/ },
-        { key: 'west', label: 'غرب القاهرة', test: /أكتوبر|اكتوبر|زايد/ },
-        { key: 'north', label: 'العلمين والساحل', test: /علمين|ساحل|حكمة|ضبعة|حنيش|عبد الرحمن|غزالة/ },
+        { key: 'east', label: 'شرق القاهرة', test: /تجمع|قاهرة|عاصمة|مستقبل|شروق/ },
+        { key: 'west', label: 'غرب القاهرة', test: /زايد|أكتوبر|اكتوبر/ },
+        { key: 'north', label: 'العلمين والساحل', test: /علمين|ساحل|حكمة/ },
         { key: 'sokhna', label: 'السخنة', test: /سخنة/ }
     ];
 
-    function groupOf(region) {
-        for (var i = 0; i < REGION_GROUPS.length; i++) if (REGION_GROUPS[i].test.test(region)) return REGION_GROUPS[i];
+    var REGION_OUT = /مدينتي|العبور|بدر/;
+
+    function regionLabel(raw) {
+        var r = String(raw || '');
+        if (/عاصمة/.test(r)) return 'العاصمة الإدارية';
+        if (/قاهرة|تجمع|مستقبل|مستثمرين|شويفات|لوتس|جولدن/.test(r)) return 'التجمع الخامس';
+        if (/علمين/.test(r)) return 'العلمين الجديدة';
+        if (/ساحل|حكمة|ضبعة|حنيش|عبد الرحمن|غزالة/.test(r)) return 'الساحل الشمالي';
+        if (/سخنة/.test(r)) return 'السخنة والعين السخنة';
+        if (/زايد/.test(r)) return 'الشيخ زايد';
+        if (/حدائق/.test(r)) return 'حدائق أكتوبر';
+        if (/أكتوبر|اكتوبر/.test(r)) return '٦ أكتوبر';
+        return r;
+    }
+
+    function groupOf(label) {
+        for (var i = 0; i < REGION_GROUPS.length; i++) if (REGION_GROUPS[i].test.test(label)) return REGION_GROUPS[i];
         return null;
     }
 
@@ -303,20 +321,27 @@
         return out;
     }
 
+    function regionCounts() {
+        var vis = visibleUnits(), map = {}, names = [], i;
+        for (i = 0; i < vis.length; i++) {
+            var lab = regionLabel(vis[i].region);
+            map[lab] = (map[lab] || 0) + 1;
+        }
+        for (var k in map) if (map.hasOwnProperty(k)) names.push(k);
+        names.sort(function (a, b) { return map[b] - map[a]; });
+        return { map: map, names: names };
+    }
+
     function renderRegionSheet(groupKey) {
-        var vis = visibleUnits(), regions = {}, names = [], i;
-        for (i = 0; i < vis.length; i++) regions[vis[i].region] = (regions[vis[i].region] || 0) + 1;
-        for (var k in regions) if (regions.hasOwnProperty(k)) names.push(k);
-        names.sort(function (a, b) { return regions[b] - regions[a]; });
-        var buckets = regionBuckets(regions, names), html = '', b, j;
+        var rc = regionCounts(), buckets = regionBuckets(rc.map, rc.names), html = '', b, j;
         for (b = 0; b < buckets.length; b++) {
             if (groupKey && buckets[b].key !== groupKey) continue;
             if (!buckets[b].regions.length) continue;
             html += '<div class="region-group-head">' + esc(buckets[b].label) + ' <b>' + buckets[b].count + '</b></div>';
             var list = buckets[b].regions.slice();
-            list.sort(function (x, y) { return regions[y] - regions[x]; });
+            list.sort(function (x, y) { return rc.map[y] - rc.map[x]; });
             for (j = 0; j < list.length; j++) {
-                html += '<button type="button" class="region-item' + (list[j] === state.city ? ' is-on' : '') + '" data-city="' + esc(list[j]) + '"><span>' + esc(list[j]) + '</span><b>' + regions[list[j]] + '</b></button>';
+                html += '<button type="button" class="region-item' + (list[j] === state.city ? ' is-on' : '') + '" data-city="' + esc(list[j]) + '"><span>' + esc(list[j]) + '</span><b>' + rc.map[list[j]] + '</b></button>';
             }
         }
         document.getElementById('regionList').innerHTML = html;
@@ -326,7 +351,8 @@
         var vis = visibleUnits();
         var regions = {}, projects = {}, i3;
         for (i3 = 0; i3 < vis.length; i3++) {
-            regions[vis[i3].region] = (regions[vis[i3].region] || 0) + 1;
+            var rl = regionLabel(vis[i3].region);
+            regions[rl] = (regions[rl] || 0) + 1;
             projects[vis[i3].project] = (projects[vis[i3].project] || 0) + 1;
         }
         var projectCount = 0, k;
@@ -433,9 +459,7 @@
         var statusOptions = [{ value: 'all', label: 'كل حالات التسليم' }];
         for (var st in statuses) if (statuses.hasOwnProperty(st) && st) statusOptions.push({ value: st, label: st });
 
-        var visF = visibleUnits(), regCount = {}, regNames = [], ri;
-        for (ri = 0; ri < visF.length; ri++) regCount[visF[ri].region] = (regCount[visF[ri].region] || 0) + 1;
-        for (var rk in regCount) if (regCount.hasOwnProperty(rk)) regNames.push(rk);
+        var rcF = regionCounts(), regCount = rcF.map, regNames = rcF.names, ri;
         var rb = regionBuckets(regCount, regNames), regionHtml = '<label class="pill"><span>المنطقة</span><select data-key="city">';
         regionHtml += '<option value="all"' + (state.city === 'all' ? ' selected' : '') + '>كل المناطق</option>';
         for (ri = 0; ri < rb.length; ri++) {
@@ -599,7 +623,7 @@
             '<div class="unit-bar"><button type="button" class="back" id="backBtn">رجوع للمشروعات</button><span class="unit-bar-code">' + p.count + ' وحدة</span></div>' +
             '<div class="sheet-media">' + galleryHtml(photosOf(name), name, true) + '</div>' +
             '<div class="sheet-body"><h2>' + esc(name) + '</h2>' +
-            '<p class="sheet-dev">' + esc((p.developer ? p.developer + ' · ' : '') + (p.region || '')) + '</p>' +
+            '<p class="sheet-dev">' + esc((p.developer ? p.developer + ' · ' : '') + regionLabel(p.region)) + '</p>' +
             '<div class="proj-stats"><div><b>' + p.count + '</b><span>وحدة متاحة</span></div>' +
             '<div><b>' + money(p.minPrice) + '</b><span>يبدأ من</span></div>' +
             '<div><b>' + areaRange(p) + '</b><span>المساحات</span></div></div>' +
@@ -643,7 +667,7 @@
             '<div class="unit-bar"><button type="button" class="back" id="backBtn">رجوع للوحدات</button><span class="unit-bar-code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
             '<div class="sheet-media">' + galleryHtml(photosOf(u.project), u.project, true) + '</div>' +
             '<div class="sheet-body"><h2>' + esc(u.project) + '</h2>' +
-            '<p class="sheet-dev">' + esc(u.developer ? u.developer + ' · ' + u.region : u.region) + '</p>' +
+            '<p class="sheet-dev">' + esc(u.developer ? u.developer + ' · ' + regionLabel(u.region) : regionLabel(u.region)) + '</p>' +
             '<div class="sheet-price"><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong>' +
             '<span class="sheet-area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
             '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>' +
