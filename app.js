@@ -675,7 +675,7 @@
             '<p class="sheet-dev">' + esc(u.developer ? u.developer + ' · ' + regionLabel(u.region) : regionLabel(u.region)) + '</p>' +
             '<div class="sheet-price"><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong>' +
             '<span class="sheet-area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
-            '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>' +
+            '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div>' +
             '<dl class="specs"><div><dt>المساحة</dt><dd>' + (u.area ? nf(u.area) + ' متر' : 'غير مذكور') + '</dd></div>' +
             '<div><dt>النوع</dt><dd>' + esc(u.type || 'غير مذكور') + '</dd></div>' +
             '<div><dt>كود الوحدة</dt><dd><bdi>' + esc(u.code) + '</bdi></dd></div>' +
@@ -684,7 +684,7 @@
             (u.expected ? '<div><dt>التسليم المتوقع</dt><dd>' + esc(u.expected) + '</dd></div>' : '') +
             '<div><dt>آخر تحديث</dt><dd>' + esc(fmtDate(u.updated)) + '</dd></div></dl>' +
             '<p class="sheet-note">السعر المعروض هو أقل سعر متاح لنوع الوحدة ده، وبيتأكد مع المستشار قبل الحجز.</p>' +
-            '<div class="sheet-cta"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><a class="btn btn-secondary" href="./sheet.html?code=' + encodeURIComponent(u.code) + '">حمّل ورقة الوحدة PDF</a></div></div></div></div>';
+            '<div class="sheet-cta"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div></div></div></div>';
         page.style.display = 'block';
         document.getElementById('mainWrap').style.display = 'none';
         window.scrollTo(0, 0);
@@ -694,6 +694,39 @@
             document.getElementById('mainWrap').style.display = '';
             window.scrollTo(0, 0);
         };
+        page.onclick = function (e) {
+            var t = e.target;
+            while (t && t !== page && !t.getAttribute('data-pdf')) t = t.parentNode;
+            if (!t || t === page) return;
+            unitPdf(u);
+        };
+    }
+
+    function unitPdf(u) {
+        if (!window.KWPDF) return;
+        window.KWPDF.print(window.KWPDF.unit({
+            code: u.code, project: u.project, developer: u.developer,
+            region: regionLabel(u.region), area: u.area, price: u.price,
+            type: u.type, unitType: u.unitType, deliveryStatus: u.deliveryStatus,
+            expected: u.expected, updated: u.updated,
+            photos: photosOf(u.project).slice(0, 2)
+        }), u.code);
+    }
+
+    function listPdf() {
+        if (!window.KWPDF) return;
+        var all = filtered(), items = [], i, label = 'كل الوحدات';
+        if (state.city !== 'all') label = state.city;
+        if (state.project !== 'all') label = state.project;
+        if (state.search) label = 'نتيجة البحث: ' + state.search;
+        for (i = 0; i < all.length && i < 120; i++) {
+            items.push({
+                code: all[i].code, project: all[i].project, region: regionLabel(all[i].region),
+                area: all[i].area, price: all[i].price,
+                deliveryStatus: all[i].deliveryStatus || all[i].delivery
+            });
+        }
+        window.KWPDF.print(window.KWPDF.list(items, { filter: label }), 'KW-IMPACT-قايمة-الوحدات');
     }
 
     function bind() {
@@ -770,6 +803,8 @@
             if (!t || t === this) return;
             showProject(t.getAttribute('data-project') || t.getAttribute('data-project-open'));
         };
+        var lp = document.getElementById('listPdf');
+        if (lp) lp.onclick = listPdf;
         document.getElementById('resetEmpty').onclick = function () {
             state = { search: '', city: 'all', project: 'all', type: 'all', unitType: 'all', deliveryStatus: 'all', price: 'all', area: 'all', sort: 'pa' };
             document.getElementById('q').value = '';
