@@ -299,8 +299,7 @@
         for (var st in statuses) if (statuses.hasOwnProperty(st) && st) statusOptions.push({ value: st, label: st });
 
         var html = pill('المشروع', 'project', projectOptions, state.project) +
-            (unitTypeOptions.length > 1 ? pill('نوع الوحدة', 'unitType', unitTypeOptions, state.unitType) : '') +
-            pill('النوع', 'type', typeOptions, state.type) +
+            (unitTypeOptions.length > 1 ? pill('نوع الوحدة', 'unitType', unitTypeOptions, state.unitType) : pill('النوع', 'type', typeOptions, state.type)) +
             (statusOptions.length > 1 ? pill('حالة التسليم', 'deliveryStatus', statusOptions, state.deliveryStatus) : '') +
             pill('المساحة', 'area', AREA_BUCKETS, state.area) +
             pill('السعر', 'price', PRICE_BUCKETS, state.price) +

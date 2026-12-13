@@ -471,3 +471,7 @@ body { background: #faf8f6; }
 .filter-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; }
 .filter-done { background: var(--red); color: #fff; border: 0; border-radius: 10px; padding: 7px 16px; font-family: inherit; font-size: 13px; font-weight: 700; }
 .filter-sheet .filterbar { padding: 0; }
+
+.filter-sheet .filterbar { grid-template-columns: 1fr; }
+.filter-sheet .pill { padding: 8px 12px; }
+.filter-sheet .pill select { font-size: 14px; }
