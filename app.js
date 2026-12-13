@@ -1619,6 +1619,16 @@
         return out;
     }
 
+    // شيل أي لافتة درجة ثقة من نص القاعدة (مؤكد/سوقي/تأكيد) قبل ما توصل للعميل
+    function cleanKbText(t) {
+        var out = String(t == null ? '' : t);
+        out = out.replace(/[—–-]\s*(?:مؤكد|سوقي|تأكيد)\s*(?:\(([^)]*)\))?/g, function (m, g1) { return g1 ? '(' + g1 + ')' : ''; });
+        out = out.replace(/\((?:مؤكد|سوقي|تأكيد)\)/g, '');
+        out = out.replace(/\s{2,}/g, ' ');
+        out = out.replace(/\s+([.،,])/g, '$1');
+        return out.replace(/^\s+|\s+$/g, '');
+    }
+
     function kbAnswer(q) {
         if (!KB) return null;
         var qTokens = tokensOf(q), i, best = null, bestScore = 0, score;
@@ -1629,7 +1639,7 @@
             if (sc.s > bestScore) { bestScore = sc.s; best = { a: f.a, q: f.q, tag: f.t, mc: sc.mc, bl: sc.bl }; }
         }
         if (best && (bestScore >= 8 || (bestScore >= 4 && best.mc >= 2) || (best.mc >= 1 && best.bl >= 6))) {
-            return esc(best.a);
+            return esc(cleanKbText(best.a));
         }
 
         var gBest = null, gScore = 0;
@@ -1638,7 +1648,7 @@
             if (score > gScore) { gScore = score; gBest = KB.glossary[i]; }
         }
         if (gBest && gScore >= 3) {
-            return '<b>' + esc(gBest.ar) + '</b>: ' + esc(gBest.def);
+            return '<b>' + esc(gBest.ar) + '</b>: ' + esc(cleanKbText(gBest.def));
         }
 
         var cBest = null, cScore = 0;
@@ -1648,7 +1658,7 @@
             if (score > cScore) { cScore = score; cBest = ct; }
         }
         if (cBest && cScore >= 3) {
-            return '<b>' + esc(cBest.name) + '</b>: ' + esc(cBest.line || '') +
+            return '<b>' + esc(cBest.name) + '</b>: ' + esc(cleanKbText(cBest.line || '')) +
                 '<div class="kb-src">متوسط المتر ' + (cBest.avg != null ? String(cBest.avg).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ج.م' : '—') +
                 ' · النطاق ' + esc(cBest.range || '—') + ' · تحديث ' + esc(cBest.date || '') + '</div>';
         }
@@ -1662,7 +1672,7 @@
             }
             if (iBest && iScore >= 2 && iBest.reply) {
                 var needsNumbers = /حس|احسب|قسط|عائد|roi/i.test(iBest.reply) || /حس|احسب/i.test((iBest.keywords || []).join(' '));
-                if (!needsNumbers || /\d/.test(String(toEn(q))) || /احسب|احسبلي|احسبهالي/.test(q)) return esc(iBest.reply);
+                if (!needsNumbers || /\d/.test(String(toEn(q))) || /احسب|احسبلي|احسبهالي/.test(q)) return esc(cleanKbText(iBest.reply));
             }
         }
         return null;
