@@ -1639,10 +1639,10 @@
                 var regOnlyAns = regionAnswer(regionHit);
                 if (regOnlyAns) return regOnlyAns;
             }
-            return 'مش متأكد فهمت قصدك. اكتبلي مثلًا: «شقة ١٢٠ متر في العاصمة» أو «الشهر العقاري بيتسجل امتى» أو «الاقساط كام سنة»، وأنا أرد عليك. ولو حابب تكلم حد من الفريق: <a href="' + waLink({ code: '', project: '' }) + '" target="_blank" rel="noreferrer">واتساب</a>';
+            return 'مش متأكد فهمت قصدك. اكتبلي مثلًا: «شقة ١٢٠ متر في العاصمة» أو «الشهر العقاري بيتسجل امتى» أو «الاقساط كام سنة»، وأنا أرد عليك.';
         }
         if (!hits.length) {
-            return 'مفيش وحدة مطابقة للوصف ده دلوقتي. جرّب تقولي المشروع أو المنطقة أو المساحة، أو اسألني عن الإجراءات والأسعار والمناطق، أو كلّم فهمي على واتساب وأدورلك بنفسي.';
+            return 'مفيش وحدة مطابقة للوصف ده دلوقتي. جرّب تقولي المشروع أو المنطقة أو المساحة، أو اسألني عن الإجراءات والأسعار والمناطق.';
         }
         hits.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
         var out = 'لقيت <b>' + hits.length + '</b> وحدة مناسبة' + (regionHit ? ' في ' + esc(regionHit) : '') + (wantArea ? ' حوالي ' + wantArea + ' متر' : '') + ':';
@@ -1652,7 +1652,7 @@
             out += '<li style="margin-bottom:6px">' + esc(u2.project) + ' — ' + (u2.area ? nf(u2.area) + ' م²' : 'مساحة غير مذكورة') + ' — يبدأ من ' + money(u2.price) + ' — ' + esc(u2.deliveryStatus || u2.delivery || '') + '</li>';
         }
         out += '</ul>';
-        out += 'تحب أبعتلك تفاصيل أكتر أو أحجزلك معاينة؟ <a href="' + waLink(hits[0]) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a>';
+        out += 'تحب تفاصيل أكتر عن أي وحدة منهم؟ اكتبلي كود الوحدة أو اسم المشروع.';
         return out;
     }
 
@@ -1724,48 +1724,12 @@
         var html = '', i, u;
         for (i = 0; i < units.length; i++) {
             u = units[i];
-            html += '<button type="button" class="chat-unit" data-code="' + esc(u.code) + '">' +
+            html += '<div class="chat-unit">' +
                 '<span class="chat-unit-top"><bdi>' + esc(u.code) + '</bdi><span>' + (u.area ? nf(u.area) + ' م²' : '') + '</span></span>' +
                 '<span class="chat-unit-mid">' + esc(u.project) + '</span>' +
-                '<span class="chat-unit-bot"><i>يبدأ من</i><b>' + money(u.price) + '</b></span></button>';
+                '<span class="chat-unit-bot"><i>يبدأ من</i><b>' + money(u.price) + '</b></span></div>';
         }
         return '<div class="chat-units">' + html + '</div>';
-    }
-
-    function openWa(q, units, code, name, phone) {
-        var msg = 'أهلاً، ' + (name ? 'أنا ' + name + ' — ' : '') + 'سألت فهمي AI عن: «' + (q || '') + '»';
-        if (code) msg += ' · الوحدة: ' + code;
-        else if (units && units.length) {
-            var cs = [], i;
-            for (i = 0; i < units.length; i++) cs.push(units[i].code);
-            msg += ' · وحدات: ' + cs.join(', ');
-        }
-        if (phone) msg += ' · رقمي: ' + phone;
-        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
-    }
-
-    function leadForm(q, units, code) {
-        var body = document.getElementById('chatBody');
-        var old = document.getElementById('leadForm');
-        if (old && old.parentNode) old.parentNode.removeChild(old);
-        var d = document.createElement('div');
-        d.className = 'lead-form';
-        d.id = 'leadForm';
-        d.innerHTML = '<b>عشان فهمي يرد عليك بسرعة</b>' +
-            '<input id="leadName" type="text" placeholder="اسمك" autocomplete="name" />' +
-            '<input id="leadPhone" type="tel" inputmode="tel" placeholder="رقم الموبايل (01xxxxxxxxx)" autocomplete="tel" />' +
-            '<div class="lead-actions"><button type="button" class="btn btn-primary btn-compact" id="leadGo">كمّل على واتساب</button>' +
-            '<button type="button" class="btn btn-secondary btn-compact" id="leadSkip">بدون بيانات</button></div>' +
-            '<small>بياناتك بتوصل لفهمي على واتساب بس.</small>';
-        body.appendChild(d);
-        body.scrollTop = body.scrollHeight;
-        document.getElementById('leadGo').onclick = function () {
-            var n = clean(document.getElementById('leadName').value);
-            var ph = toEn(clean(document.getElementById('leadPhone').value)).replace(/[^0-9+]/g, '');
-            if (ph && ph.length < 10) { document.getElementById('leadPhone').style.borderColor = '#c0392b'; return; }
-            openWa(q, units, code, n, ph);
-        };
-        document.getElementById('leadSkip').onclick = function () { openWa(q, units, code, '', ''); };
     }
 
     function chatFollowUps(q, reply) {
@@ -1779,19 +1743,6 @@
         wrap.innerHTML = html;
         body.appendChild(wrap);
         body.scrollTop = body.scrollHeight;
-        wrap.onclick = function (e) {
-            var t = e.target;
-            while (t && t !== wrap && !t.getAttribute('data-ask') && !t.getAttribute('data-wa') && !t.getAttribute('data-code')) t = t.parentNode;
-            if (!t || t === wrap) return;
-            if (t.getAttribute('data-wa')) { leadForm(q, units, ''); return; }
-            if (t.getAttribute('data-code')) { leadForm(q, units, t.getAttribute('data-code')); return; }
-            var ask = t.getAttribute('data-ask');
-            if (ask) {
-                var inp = document.getElementById('chatInput');
-                inp.value = ask;
-                document.getElementById('chatForm').onsubmit({ preventDefault: function () { } });
-            }
-        };
     }
 
     function chatBind() {
