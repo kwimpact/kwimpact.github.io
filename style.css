@@ -760,3 +760,11 @@ table.pdf-table td.p { font-weight: 700; color: #8e1b2e; white-space: nowrap; }
     table.pdf-table thead { display: table-header-group; }
     .pdf-foot { page-break-inside: avoid; }
 }
+@media (max-width: 520px) {
+    body.pdf-preview .pdf-head { gap: 8px; }
+    body.pdf-preview .pdf-brand b { font-size: 12.5px; }
+    body.pdf-preview .pdf-brand i { display: none; }
+    body.pdf-preview .pdf-contact-top { font-size: 8.5px; }
+    body.pdf-preview .pdf-contact-top b { font-size: 10.5px; }
+    body.pdf-preview .pdf-logo img { height: 24px; }
+}
