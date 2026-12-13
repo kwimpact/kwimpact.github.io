@@ -184,6 +184,38 @@
 
     function ppm(u) { return (u.price != null && u.area) ? u.price / u.area : null; }
 
+    // ===== العائد الإيجاري: افتراضات إيجار من إعلانات إيجار حقيقية (ج.م/م²/شهر) =====
+    // العاصمة: إعلان 180 م² بـ15,000 شهري (83/م²) + متوسط 12-30 ألف للشقة.
+    // التجمع الخامس: متوسط 20-45 ألف للشقة المتوسطة + إعلان 130 م² مفروشة بـ30,000.
+    // المستقبل: إعلانات 120 م² بـ15,000-16,000 شهري.
+    // العلمين/الساحل: إيجار موسمي بالليلة — مفيش إيجار سنوي موثوق، فمفيش رقم افتراضي.
+    var RENT = {
+        'العاصمة الإدارية': { lo: 85, hi: 150 },
+        'التجمع الخامس': { lo: 120, hi: 230 },
+        'المستقبل': { lo: 115, hi: 133 }
+    };
+
+    function rentInfo(u) { return RENT[regionLabel(u.region)] || null; }
+
+    function unitYield(u, monthly) {
+        var r = rentInfo(u);
+        if (!u.price || !u.area) return null;
+        var m = monthly != null ? monthly : (r ? r.lo * u.area : null);
+        if (!m) return null;
+        return (m * 12) / u.price * 100;
+    }
+
+    function projYield(p) {
+        var best = null, i, u;
+        for (i = 0; i < p.units.length; i++) {
+            u = p.units[i];
+            if (u.price == null || !u.area) continue;
+            if (best == null || u.price < best.price) best = u;
+        }
+        return best ? unitYield(best) : null;
+    }
+
+
     function curate() {
         var i, j, byProject = {}, avg = {}, list = [], vis = visibleUnits();
         for (i = 0; i < vis.length; i++) {
@@ -284,8 +316,7 @@
         return a;
     }
 
-    // مستبعدين من الصفحة: مدينتي والعبور وبدر + كل الساحل الشمالي (قرار العميل)
-    var REGION_OUT = /مدينتي|العبور|بدر|ساحل|حنيش|حكمة|ضبعة|غزالة|عبد الرحمن/;
+    var REGION_OUT = /مدينتي|العبور|بدر/;
 
     function regionLabel(raw) {
         var r = String(raw || '');
@@ -494,7 +525,7 @@
             '<div class="card-body">' +
             '<div class="card-head"><h3>' + esc(p.name) + '</h3><span class="card-region">' + esc(p.region || '') + '</span></div>' +
             '<div class="card-price"><span><span class="from">يبدأ من</span><strong>' + money(p.minPrice) + '</strong></span></div>' +
-            '<div class="card-meta"><span>' + areaRange(p) + '</span><span class="dot-sep">·</span><span>' + p.count + ' وحدة متاحة</span></div>' +
+            '<div class="card-meta"><span>' + areaRange(p) + '</span><span class="dot-sep">·</span><span>' + p.count + ' وحدة متاحة</span>' + (projYield(p) ? '<span class="dot-sep">·</span><span class="card-yield">عائد تقديري ≈ ' + projYield(p).toFixed(1) + '%</span>' : '') + '</div>' +
             '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-project-open="' + esc(p.name) + '">وحدات المشروع</button>' +
             '<a class="btn btn-primary btn-compact" href="' + projectWa(p.name) + '" target="_blank" rel="noreferrer">واتساب</a></div>' +
             '</div></article>';
@@ -637,6 +668,15 @@
         for (j = 0; j < specs.length; j++) {
             if (specs[j][1]) specHtml += '<div><dt>' + specs[j][0] + '</dt><dd>' + specs[j][1] + '</dd></div>';
         }
+        var rr = rentInfo(u), defRent = (rr && u.area) ? Math.round(rr.lo * u.area / 100) * 100 : 0, roiHtml = '';
+        if (u.price != null) {
+            roiHtml = '<div class="roi-box"><h3>العائد الإيجاري التقديري</h3>' +
+                '<p class="roi-note">' + (rr
+                    ? 'تقدير على أساس إيجار ' + nf(rr.lo) + '–' + nf(rr.hi) + ' ج.م للمتر في الشهر في المنطقة — مش عرض إيجار مؤكد.'
+                    : 'مفيش بيانات إيجار سنوي موثوقة للمنطقة دي — اكتب الإيجار المتوقع في الشهر.') + '</p>' +
+                '<div class="roi-input"><label for="rentIn">الإيجار الشهري المفترض</label><input id="rentIn" type="number" inputmode="numeric" step="500" value="' + (defRent || '') + '" placeholder="جنيه/شهر" /></div>' +
+                '<div class="roi-out" id="roiOut">—</div></div>';
+        }
         var priceHtml = u.price == null ? '' :
             '<div class="sheet-price"><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong>' +
             (u.area ? '<span class="sheet-area">' + nf(u.area) + ' م²</span>' : '') + '</div>';
@@ -648,6 +688,7 @@
             priceHtml +
             '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div>' +
             '<dl class="specs">' + specHtml + '</dl>' +
+            roiHtml +
             (u.price == null ? '' : '<p class="sheet-note">السعر المعروض هو أقل سعر متاح لنوع الوحدة ده، وبيتأكد مع المستشار قبل الحجز.</p>') +
             '<div class="sheet-cta"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div></div></div></div>';
         page.style.display = 'block';
@@ -665,6 +706,19 @@
             if (!t || t === page) return;
             unitPdf(u);
         };
+        var rin = document.getElementById('rentIn');
+        if (rin) {
+            var upd = function () {
+                var v = parseFloat(String(rin.value).replace(/[^\d.]/g, ''));
+                var out = document.getElementById('roiOut');
+                if (!out) return;
+                if (!v || !u.price) { out.innerHTML = '<span>اكتب الإيجار الشهري فوق وأنا أحسب العائد.</span>'; return; }
+                var g = v * 12 / u.price * 100;
+                out.innerHTML = 'العائد الإجمالي <b>' + g.toFixed(1) + '%</b><span class="dot-sep">·</span>صافي بعد 8% مصاريف <b>' + (g * 0.92).toFixed(1) + '%</b>';
+            };
+            rin.oninput = upd;
+            upd();
+        }
     }
 
     function unitPdf(u) {
