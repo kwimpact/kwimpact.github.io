@@ -578,10 +578,6 @@
                 '<img src="./photos/' + ph[i] + '" alt="" loading="lazy" /></button>';
         }
         var soon = (u.deliveryStatus || '').indexOf('فوري') < 0;
-        var src = '';
-        if (u.link) {
-            src = '<p class="ud-src">المصدر: ' + esc(u.source || 'إعلان المشروع') + ' · <a href="' + esc(u.link) + '" target="_blank" rel="noreferrer">لينك الإعلان الأصلي</a></p>';
-        }
         $('unitModalIn').innerHTML =
             '<div class="ud-hero">' +
             (main ? '<img id="udMain" src="' + main + '" alt="" />' : '') +
@@ -597,7 +593,6 @@
             '</div>' +
             '<div class="ud-specs">' + specsHtml + '</div>' +
             (ph.length > 1 ? '<div class="ud-gallery">' + thumbs + '</div>' : '') +
-            src +
             '<p class="ud-note">الأسعار «تبدأ من» وبتتغير — بنأكد التوفر والسعر النهائي مع المستشار قبل أي حجز.</p>' +
             '</div>' +
             '<div class="ud-bar">' +
@@ -607,6 +602,7 @@
             '</button></div>';
 
         $('unitModal').className = 'modal is-open';
+        if (window.KWTrack) window.KWTrack('view_unit', { unit: u.code, project: u.project, value: u.price });
         $('unitModal').scrollTop = 0;
         setLock();
         try { history.replaceState(null, '', '#u=' + encodeURIComponent(u.code)); } catch (e) { }
