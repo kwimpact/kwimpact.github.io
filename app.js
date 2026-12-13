@@ -22,7 +22,8 @@
         'jade park': ['jadepark-1.jpg'],
         'cluster-bloomfields': ['clusterbloomfields-1.jpg'],
         'parklane': ['parklane-1.jpg'],
-        'il latini city edge': ['illatinicityedge-1.jpg']
+        'il latini city edge': ['illatinicityedge-1.jpg'],
+        'mazarine': ['mazarine-1.jpg']
     };
 
     var PRICE_BUCKETS = [
