@@ -685,7 +685,7 @@
 
 
     // ===== شات فهمي =====
-    var CHAT_API = ''; // لينك Apps Script Web App بعد النشر
+    var CHAT_API = 'https://script.google.com/macros/s/AKfycbxui_o9hMREufg5RwyPGQwjNw7dahJ1gmP1uTvJ-S9ahDcqs1dx_mEOHw1gz5PO0Q45/exec'; // لينك Apps Script Web App بعد النشر
     var chatStarted = false;
 
     function chatContext() {
