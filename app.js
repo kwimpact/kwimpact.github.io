@@ -613,12 +613,11 @@
             '<div class="proj-stats"><div><b>' + p.count + '</b><span>وحدة متاحة</span></div>' +
             '<div><b>' + money(p.minPrice) + '</b><span>يبدأ من</span></div>' +
             '<div><b>' + areaRange(p) + '</b><span>المساحات</span></div></div>' +
-            '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + projectWa(name) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a>' +
-            '<button type="button" class="btn btn-secondary" id="roiBtn">احسب العائد</button></div>' +
+
             '<h3 class="proj-units-head">الوحدات المتاحة</h3>' +
             '<div class="proj-units" id="projUnits">' + rows + '</div>' +
             (uniq.length > 6 ? '<div class="more-wrap"><button type="button" class="btn btn-secondary" id="moreUnits">شوف باقي ' + (uniq.length - 6) + ' وحدة</button></div>' : '') +
-            '<div class="sheet-cta"><a class="btn btn-primary" href="' + projectWa(name) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>' +
+
             '</div></div></div>';
         page.style.display = 'block';
         document.getElementById('mainWrap').style.display = 'none';
@@ -686,11 +685,11 @@
             '<div class="sheet-body"><h2>' + esc(u.project) + '</h2>' +
             (sub.length ? '<p class="sheet-dev">' + sub.join(' · ') + '</p>' : '') +
             priceHtml +
-            '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div>' +
+            '<div class="sheet-cta sheet-cta-top"><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div>' +
             '<dl class="specs">' + specHtml + '</dl>' +
             roiHtml +
             (u.price == null ? '' : '<p class="sheet-note">السعر المعروض هو أقل سعر متاح لنوع الوحدة ده، وبيتأكد مع المستشار قبل الحجز.</p>') +
-            '<div class="sheet-cta"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div></div></div></div>';
+            '</div></div></div>';
         page.style.display = 'block';
         document.getElementById('mainWrap').style.display = 'none';
         window.scrollTo(0, 0);
