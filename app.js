@@ -227,13 +227,11 @@
         CURATED = out;
     }
 
-    function filtered() {
+    function filterUnits(pool) {
         var pb = null, ab = null, i;
         for (i = 0; i < PRICE_BUCKETS.length; i++) if (PRICE_BUCKETS[i].value === state.price) pb = PRICE_BUCKETS[i];
         for (i = 0; i < AREA_BUCKETS.length; i++) if (AREA_BUCKETS[i].value === state.area) ab = AREA_BUCKETS[i];
-        var needle = norm(state.search);
-        var list = [];
-        var pool = CURATED.length ? CURATED : UNITS;
+        var needle = norm(state.search), list = [];
         for (i = 0; i < pool.length; i++) {
             var u = pool[i];
             if (state.city !== 'all' && u.region !== state.city) continue;
@@ -249,6 +247,11 @@
             }
             list.push(u);
         }
+        return list;
+    }
+
+    function filtered() {
+        var list = filterUnits(CURATED.length ? CURATED : UNITS);
         list.sort(function (a, b) {
             if (state.sort === 'pa') return (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price);
             if (state.sort === 'pd') return (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price);
@@ -393,53 +396,169 @@
         if (fc) fc.innerHTML = active ? '(' + active + ')' : '';
     }
 
-    function cardHtml(u) {
-        return '<article class="card" data-code="' + esc(u.code) + '">' +
-                '<div class="card-media">' + galleryHtml(photosOf(u.project), u.project, false) + '</div>' +
-                '<div class="card-body"><div class="card-head"><h3>' + esc(u.project) + '</h3><span class="code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
-                (u.why && u.why.length ? '<div class="card-score">' + esc(u.why.join(' · ')) + '</div>' : '') +
-                '<div class="card-price"><span><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong></span>' +
-                '<span class="area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
-                '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-open="' + esc(u.code) + '">التفاصيل</button>' +
-                '<a class="btn btn-primary btn-compact" href="' + waLink(u) + '" target="_blank" rel="noreferrer">واتساب</a></div></div></article>';
+    // ===== كارت واحد لكل مشروع =====
+    var PROJECT_PAGE = 8;
+
+    function groupByProject(units) {
+        var map = {}, out = [], i, u, p;
+        for (i = 0; i < units.length; i++) {
+            u = units[i];
+            p = map[u.project];
+            if (!p) { p = map[u.project] = { name: u.project, region: u.region, developer: u.developer, units: [], fawri: 0, score: 0 }; out.push(p); }
+            p.units.push(u);
+            if ((u.deliveryStatus || '').indexOf('فوري') >= 0) p.fawri++;
+            if (u.score && u.score > p.score) p.score = u.score;
+        }
+        for (i = 0; i < out.length; i++) {
+            p = out[i];
+            p.minPrice = null; p.minArea = null; p.maxArea = null;
+            for (var j = 0; j < p.units.length; j++) {
+                var x = p.units[j];
+                if (x.price != null && (p.minPrice == null || x.price < p.minPrice)) p.minPrice = x.price;
+                if (x.area != null) {
+                    if (p.minArea == null || x.area < p.minArea) p.minArea = x.area;
+                    if (p.maxArea == null || x.area > p.maxArea) p.maxArea = x.area;
+                }
+            }
+            p.count = p.units.length;
+        }
+        return out;
+    }
+
+    function areaRange(p) {
+        if (p.minArea == null) return 'المساحات غير مذكورة';
+        if (p.maxArea == null || Math.round(p.maxArea) === Math.round(p.minArea)) return nf(p.minArea) + ' م²';
+        return nf(p.minArea) + ' – ' + nf(p.maxArea) + ' م²';
+    }
+
+    function projectWa(name) {
+        return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent('عايز أعرف تفاصيل وحدات مشروع ' + name);
+    }
+
+    function projectCardHtml(p) {
+        var badge = p.fawri ? '<span class="badge badge-now">فوري · ' + p.fawri + ' وحدة</span>' : '<span class="badge">قريب الاستلام</span>';
+        return '<article class="card card-project" data-project="' + esc(p.name) + '">' +
+            '<div class="card-media">' + galleryHtml(photosOf(p.name), p.name, false) + badge + '</div>' +
+            '<div class="card-body">' +
+            '<div class="card-head"><h3>' + esc(p.name) + '</h3><span class="card-region">' + esc(p.region || '') + '</span></div>' +
+            '<div class="card-price"><span><span class="from">يبدأ من</span><strong>' + money(p.minPrice) + '</strong></span></div>' +
+            '<div class="card-meta"><span>' + areaRange(p) + '</span><span class="dot-sep">·</span><span>' + p.count + ' وحدة متاحة</span></div>' +
+            '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-project-open="' + esc(p.name) + '">وحدات المشروع</button>' +
+            '<a class="btn btn-primary btn-compact" href="' + projectWa(p.name) + '" target="_blank" rel="noreferrer">واتساب</a></div>' +
+            '</div></article>';
     }
 
     function renderGrid(keepLimit) {
-        var all = filtered(), list, html = '', i;
-        if (!keepLimit) state.limit = PAGE;
-        var shown = Math.min(all.length, state.limit || PAGE);
-        list = all.slice(0, shown);
-        var groups = {}, order = [], g, totals = {}, totOrder = [], tg;
+        var cur = filtered(), all = filterUnits(visibleUnits()), byName = {}, i;
         for (i = 0; i < all.length; i++) {
-            tg = all[i].deliveryStatus || '';
-            totals[tg] = (totals[tg] || 0) + 1;
-            if (totOrder.indexOf(tg) < 0) totOrder.push(tg);
+            if (!byName[all[i].project]) byName[all[i].project] = [];
+            byName[all[i].project].push(all[i]);
         }
-        for (i = 0; i < list.length; i++) {
-            g = list[i].deliveryStatus || '';
-            if (!groups[g]) { groups[g] = []; order.push(g); }
-            groups[g].push(list[i]);
-        }
-        var showHeaders = order.length > 1;
-        order.sort(function (a, b) {
-            if (a.indexOf('فوري') >= 0) return -1;
-            if (b.indexOf('فوري') >= 0) return 1;
-            return 0;
-        });
-        for (var k = 0; k < order.length; k++) {
-            if (showHeaders) {
-                html += '<div class="grid-head"><h3>' + esc(order[k] || 'وحدات') + '</h3><span>' + (totals[order[k]] || groups[order[k]].length) + ' وحدة</span></div>';
+        var base = groupByProject(cur), out = [], p;
+        for (i = 0; i < base.length; i++) {
+            p = base[i];
+            if (byName[p.name] && byName[p.name].length) {
+                var merged = groupByProject(byName[p.name])[0];
+                merged.fawri = p.fawri;
+                merged.score = p.score;
+                out.push(merged);
+            } else {
+                out.push(p);
             }
-            for (i = 0; i < groups[order[k]].length; i++) html += cardHtml(groups[order[k]][i]);
+        }
+        out.sort(function (a, b) {
+            if ((b.fawri > 0) !== (a.fawri > 0)) return b.fawri > 0 ? 1 : -1;
+            return b.score - a.score || (a.minPrice == null ? Infinity : a.minPrice) - (b.minPrice == null ? Infinity : b.minPrice);
+        });
+        if (!keepLimit) state.limit = PROJECT_PAGE;
+        var shown = Math.min(out.length, state.limit || PROJECT_PAGE);
+        var nowList = [], soonList = [], nowUnits = 0, soonUnits = 0;
+        for (i = 0; i < out.length; i++) {
+            if (out[i].fawri > 0) { nowList.push(out[i]); nowUnits += out[i].count; }
+            else { soonList.push(out[i]); soonUnits += out[i].count; }
+        }
+        var html = '', taken = 0;
+        if (nowList.length) {
+            html += '<div class="grid-head"><h3>استلام فوري</h3><span>' + nowList.length + ' مشروع · ' + nowUnits + ' وحدة</span></div>';
+            for (i = 0; i < nowList.length && taken < shown; i++, taken++) html += projectCardHtml(nowList[i]);
+        }
+        if (soonList.length && taken < shown) {
+            html += '<div class="grid-head"><h3>قريب الاستلام</h3><span>' + soonList.length + ' مشروع · ' + soonUnits + ' وحدة</span></div>';
+            for (i = 0; i < soonList.length && taken < shown; i++, taken++) html += projectCardHtml(soonList[i]);
         }
         var more = '';
-        if (all.length > shown) {
-            more = '<div class="more-wrap"><button type="button" class="btn btn-secondary" id="moreBtn">شوف ' + Math.min(PAGE, all.length - shown) + ' وحدة كمان (' + (all.length - shown) + ' فاضلة)</button></div>';
+        if (out.length > shown) {
+            more = '<div class="more-wrap"><button type="button" class="btn btn-secondary" id="moreBtn">شوف ' + Math.min(PROJECT_PAGE, out.length - shown) + ' مشروع كمان (' + (out.length - shown) + ' فاضلة)</button></div>';
         }
         document.getElementById('grid').innerHTML = html + more;
-        document.getElementById('empty').style.display = all.length ? 'none' : 'block';
+        document.getElementById('empty').style.display = out.length ? 'none' : 'block';
+        var uc = document.getElementById('unitCount');
+        if (uc) uc.innerHTML = out.length + ' مشروع · ' + (nowUnits + soonUnits) + ' وحدة';
         var mb = document.getElementById('moreBtn');
-        if (mb) mb.onclick = function () { state.limit = (state.limit || PAGE) + PAGE; renderGrid(true); };
+        if (mb) mb.onclick = function () { state.limit = (state.limit || PROJECT_PAGE) + PROJECT_PAGE; renderGrid(true); };
+    }
+
+    function projectUnitRow(u) {
+        return '<div class="urow">' +
+            '<div class="urow-main"><bdi class="urow-code">' + esc(u.code) + '</bdi>' +
+            '<div class="urow-spec">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + ' · ' + esc(u.deliveryStatus || u.delivery || 'غير مذكور') + '</div></div>' +
+            '<div class="urow-price"><span class="from">يبدأ من</span><strong>' + money(u.price) + '</strong></div>' +
+            '<div class="urow-actions"><button type="button" class="btn btn-secondary btn-compact" data-unit="' + esc(u.code) + '">التفاصيل</button>' +
+            '<a class="btn btn-primary btn-compact" href="' + waLink(u) + '" target="_blank" rel="noreferrer">واتساب</a></div></div>';
+    }
+
+    function showProject(name) {
+        var all = filterUnits(visibleUnits()), mine = [], i, key, seen = {}, uniq = [];
+        for (i = 0; i < all.length; i++) if (all[i].project === name) mine.push(all[i]);
+        if (!mine.length) return;
+        mine.sort(function (a, b) { return (b.score || 0) - (a.score || 0) || (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price); });
+        for (i = 0; i < mine.length; i++) {
+            key = mine[i].area == null ? 'x' + i : String(Math.round(mine[i].area));
+            if (seen[key]) continue;
+            seen[key] = 1;
+            uniq.push(mine[i]);
+        }
+        var p = groupByProject(mine)[0];
+        var rows = '', shown = Math.min(uniq.length, 6);
+        for (i = 0; i < shown; i++) rows += projectUnitRow(uniq[i]);
+        var page = document.getElementById('unitPage');
+        page.innerHTML = '<div class="page"><div class="unit-page">' +
+            '<div class="unit-bar"><button type="button" class="back" id="backBtn">رجوع للمشروعات</button><span class="unit-bar-code">' + p.count + ' وحدة</span></div>' +
+            '<div class="sheet-media">' + galleryHtml(photosOf(name), name, true) + '</div>' +
+            '<div class="sheet-body"><h2>' + esc(name) + '</h2>' +
+            '<p class="sheet-dev">' + esc((p.developer ? p.developer + ' · ' : '') + (p.region || '')) + '</p>' +
+            '<div class="proj-stats"><div><b>' + p.count + '</b><span>وحدة متاحة</span></div>' +
+            '<div><b>' + money(p.minPrice) + '</b><span>يبدأ من</span></div>' +
+            '<div><b>' + areaRange(p) + '</b><span>المساحات</span></div></div>' +
+            '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + projectWa(name) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>' +
+            '<h3 class="proj-units-head">الوحدات المتاحة</h3>' +
+            '<div class="proj-units" id="projUnits">' + rows + '</div>' +
+            (uniq.length > 6 ? '<div class="more-wrap"><button type="button" class="btn btn-secondary" id="moreUnits">شوف باقي ' + (uniq.length - 6) + ' وحدة</button></div>' : '') +
+            '<div class="sheet-cta"><a class="btn btn-primary" href="' + projectWa(name) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>' +
+            '</div></div></div>';
+        page.style.display = 'block';
+        document.getElementById('mainWrap').style.display = 'none';
+        window.scrollTo(0, 0);
+        document.getElementById('backBtn').onclick = function () {
+            page.style.display = 'none';
+            page.innerHTML = '';
+            document.getElementById('mainWrap').style.display = '';
+            if (String(window.location.hash || '').indexOf('#p=') === 0) window.location.hash = '';
+            window.scrollTo(0, 0);
+        };
+        var mu = document.getElementById('moreUnits');
+        if (mu) mu.onclick = function () {
+            var box = document.getElementById('projUnits'), html = '', k;
+            for (k = 6; k < uniq.length; k++) html += projectUnitRow(uniq[k]);
+            box.innerHTML = html;
+            mu.parentNode.style.display = 'none';
+        };
+        page.onclick = function (e) {
+            var t = e.target;
+            while (t && t !== page && !t.getAttribute('data-unit')) t = t.parentNode;
+            if (!t || t === page) return;
+            showUnit(t.getAttribute('data-unit'));
+        };
     }
 
     function showUnit(code) {
@@ -542,9 +661,9 @@
         };
         document.getElementById('grid').onclick = function (e) {
             var t = e.target;
-            while (t && t !== this && !t.getAttribute('data-open')) t = t.parentNode;
+            while (t && t !== this && !t.getAttribute('data-project') && !t.getAttribute('data-project-open')) t = t.parentNode;
             if (!t || t === this) return;
-            showUnit(t.getAttribute('data-open'));
+            showProject(t.getAttribute('data-project') || t.getAttribute('data-project-open'));
         };
         document.getElementById('resetEmpty').onclick = function () {
             state = { search: '', city: 'all', project: 'all', type: 'all', unitType: 'all', deliveryStatus: 'all', price: 'all', area: 'all', sort: 'pa' };
@@ -604,6 +723,8 @@
     }
 
     function deepLink() {
+        var hash = String(window.location.hash || '');
+        if (hash.indexOf('#p=') === 0) { showProject(decodeURIComponent(hash.slice(3))); return; }
         var want = String(window.location.search || '').match(/[?&]unit=([^&]+)/);
         if (!want) return;
         var code = decodeURIComponent(want[1]), k;
@@ -706,7 +827,7 @@
             if (xhr.status >= 200 && xhr.status < 300) {
                 try {
                     var d = JSON.parse(xhr.responseText);
-                    if (d && d.ok && d.reply) { done(esc(d.reply).replace(/\n/g, '<br>')); return; }
+                    if (d && d.ok && d.reply) { done(d.reply); return; }
                 } catch (e) { }
             }
             done(null);
