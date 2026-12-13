@@ -20,7 +20,9 @@
         'downtown new alamein': ['downtownnewalamein-1.jpg'],
         'hacienda heneish': ['haciendaheneish-1.jpg'],
         'jade park': ['jadepark-1.jpg'],
-        'cluster-bloomfields': ['clusterbloomfields-1.jpg']
+        'cluster-bloomfields': ['clusterbloomfields-1.jpg'],
+        'parklane': ['parklane-1.jpg'],
+        'il latini city edge': ['illatinicityedge-1.jpg']
     };
 
     var PRICE_BUCKETS = [
