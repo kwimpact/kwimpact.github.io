@@ -789,6 +789,72 @@
         return null;
     }
 
+
+    // ===== قاعدة المعرفة العقارية =====
+    var KB = null;
+
+    function loadKB() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', './kb/fahmy_kb.json', true);
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try { KB = JSON.parse(xhr.responseText); } catch (e) { KB = null; }
+            }
+        };
+        xhr.send();
+    }
+
+    function overlapScore(qTokens, text) {
+        var words = tokensOf(text), i, j, score = 0;
+        for (i = 0; i < qTokens.length; i++) {
+            var q = qTokens[i];
+            if (q.length < 3) continue;
+            for (j = 0; j < words.length; j++) {
+                var w = words[j];
+                if (q === w) { score += 2; break; }
+                if (q.length >= 4 && w.length >= 4 && lev(q, w) <= 1) { score += 1; break; }
+            }
+        }
+        return score;
+    }
+
+    function kbAnswer(q) {
+        if (!KB) return null;
+        var qTokens = tokensOf(q), i, best = null, bestScore = 0, score;
+
+        for (i = 0; i < KB.faqs.length; i++) {
+            var f = KB.faqs[i];
+            score = overlapScore(qTokens, f.q + ' ' + (f.k || []).join(' '));
+            if (score > bestScore) { bestScore = score; best = { a: f.a, q: f.q, tag: f.t, src: (f.s || []).join(', ') }; }
+        }
+        if (best && bestScore >= 3) {
+            return esc(best.a) + '<div class="kb-src">' + esc(best.q) + (best.tag ? ' · ' + esc(best.tag) : '') + (best.src ? ' · ' + esc(best.src) : '') + '</div>';
+        }
+
+        var gBest = null, gScore = 0;
+        for (i = 0; i < KB.glossary.length; i++) {
+            score = overlapScore(qTokens, KB.glossary[i].ar + ' ' + (KB.glossary[i].en || '') + ' ' + KB.glossary[i].def);
+            if (score > gScore) { gScore = score; gBest = KB.glossary[i]; }
+        }
+        if (gBest && gScore >= 3) {
+            return '<b>' + esc(gBest.ar) + '</b>: ' + esc(gBest.def);
+        }
+
+        var cBest = null, cScore = 0;
+        for (i = 0; i < KB.cities.length; i++) {
+            var ct = KB.cities[i];
+            score = overlapScore(qTokens, ct.name + ' ' + (ct.aliases || []).join(' ') + ' ' + (ct.line || ''));
+            if (score > cScore) { cScore = score; cBest = ct; }
+        }
+        if (cBest && cScore >= 3) {
+            return '<b>' + esc(cBest.name) + '</b>: ' + esc(cBest.line || '') +
+                '<div class="kb-src">متوسط المتر ' + (cBest.avg != null ? String(cBest.avg).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ج.م' : '—') +
+                ' · النطاق ' + esc(cBest.range || '—') + ' · ' + esc(cBest.date || '') + ' · ' + esc(cBest.source || '') + '</div>';
+        }
+        return null;
+    }
+
     function chatAnswer(q) {
         var t = looseNorm(q), qTokens = tokensOf(q), pool = visibleUnits(), hits = [], i;
         if (!pool.length) return 'لسه بحمّل الوحدات، جرّب بعد ثانية.';
@@ -830,8 +896,13 @@
             if (wantPrice && (u.price == null || u.price > wantPrice)) continue;
             hits.push(u);
         }
+        var unitSignal = !!(projectHit || regionHit || wantArea || wantPrice || wantFawri || wantQarib);
         if (!hits.length) {
-            return 'مفيش وحدة مطابقة للوصف ده دلوقتي. جرّب تقولي المشروع أو المنطقة أو المساحة، أو كلّم فهمي على واتساب وأدورلك بنفسي.';
+            if (!unitSignal) {
+                var kb = kbAnswer(q);
+                if (kb) return kb;
+            }
+            return 'مفيش وحدة مطابقة للوصف ده دلوقتي. جرّب تقولي المشروع أو المنطقة أو المساحة، أو اسألني عن الإجراءات والأسعار والمناطق، أو كلّم فهمي على واتساب وأدورلك بنفسي.';
         }
         hits.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
         var out = 'لقيت <b>' + hits.length + '</b> وحدة مناسبة' + (regionHit ? ' في ' + esc(regionHit) : '') + (wantArea ? ' حوالي ' + wantArea + ' متر' : '') + ':';
@@ -886,6 +957,7 @@
     function start() {
         bind();
         chatBind();
+        loadKB();
         loadReels();
         load();
     }
