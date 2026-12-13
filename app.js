@@ -1240,6 +1240,93 @@
             '</table><small>حساب تقريبي، وبيتأكد مع المستشار قبل أي قرار.</small></div>';
     }
 
+    function unitsFromText(text) {
+        var re = /KW-\d+/g, m, seen = {}, codes = [], units = [], i, j;
+        while ((m = re.exec(String(text || '')))) { if (!seen[m[0]]) { seen[m[0]] = 1; codes.push(m[0]); } }
+        for (i = 0; i < codes.length; i++) {
+            for (j = 0; j < UNITS.length; j++) if (UNITS[j].code === codes[i]) { units.push(UNITS[j]); break; }
+        }
+        return units.slice(0, 3);
+    }
+
+    function chatUnitCards(units) {
+        var html = '', i, u;
+        for (i = 0; i < units.length; i++) {
+            u = units[i];
+            html += '<button type="button" class="chat-unit" data-code="' + esc(u.code) + '">' +
+                '<span class="chat-unit-top"><bdi>' + esc(u.code) + '</bdi><span>' + (u.area ? nf(u.area) + ' م²' : '') + '</span></span>' +
+                '<span class="chat-unit-mid">' + esc(u.project) + '</span>' +
+                '<span class="chat-unit-bot"><i>يبدأ من</i><b>' + money(u.price) + '</b></span></button>';
+        }
+        return '<div class="chat-units">' + html + '</div>';
+    }
+
+    function openWa(q, units, code, name, phone) {
+        var msg = 'أهلاً، ' + (name ? 'أنا ' + name + ' — ' : '') + 'سألت فهمي AI عن: «' + (q || '') + '»';
+        if (code) msg += ' · الوحدة: ' + code;
+        else if (units && units.length) {
+            var cs = [], i;
+            for (i = 0; i < units.length; i++) cs.push(units[i].code);
+            msg += ' · وحدات: ' + cs.join(', ');
+        }
+        if (phone) msg += ' · رقمي: ' + phone;
+        window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    function leadForm(q, units, code) {
+        var body = document.getElementById('chatBody');
+        var old = document.getElementById('leadForm');
+        if (old && old.parentNode) old.parentNode.removeChild(old);
+        var d = document.createElement('div');
+        d.className = 'lead-form';
+        d.id = 'leadForm';
+        d.innerHTML = '<b>عشان فهمي يرد عليك بسرعة</b>' +
+            '<input id="leadName" type="text" placeholder="اسمك" autocomplete="name" />' +
+            '<input id="leadPhone" type="tel" inputmode="tel" placeholder="رقم الموبايل (01xxxxxxxxx)" autocomplete="tel" />' +
+            '<div class="lead-actions"><button type="button" class="btn btn-primary btn-compact" id="leadGo">كمّل على واتساب</button>' +
+            '<button type="button" class="btn btn-secondary btn-compact" id="leadSkip">بدون بيانات</button></div>' +
+            '<small>بياناتك بتوصل لفهمي على واتساب بس.</small>';
+        body.appendChild(d);
+        body.scrollTop = body.scrollHeight;
+        document.getElementById('leadGo').onclick = function () {
+            var n = clean(document.getElementById('leadName').value);
+            var ph = toEn(clean(document.getElementById('leadPhone').value)).replace(/[^0-9+]/g, '');
+            if (ph && ph.length < 10) { document.getElementById('leadPhone').style.borderColor = '#c0392b'; return; }
+            openWa(q, units, code, n, ph);
+        };
+        document.getElementById('leadSkip').onclick = function () { openWa(q, units, code, '', ''); };
+    }
+
+    function chatFollowUps(q, reply) {
+        var body = document.getElementById('chatBody');
+        if (!body) return;
+        var units = unitsFromText(reply);
+        var wrap = document.createElement('div');
+        wrap.className = 'chat-followups';
+        var html = units.length ? chatUnitCards(units) : '';
+        html += '<div class="chat-qs">' +
+            '<button type="button" class="chat-chip" data-ask="عايز أعرف نظام الأقساط وطرق الدفع">الأقساط وطرق الدفع</button>' +
+            '<button type="button" class="chat-chip" data-ask="عايز وحدات مشابهة بنفس الميزانية">وحدات مشابهة</button>' +
+            '<button type="button" class="chat-chip chat-chip-wa" data-wa="1">كلم فهمي على واتساب</button>' +
+            '</div>';
+        wrap.innerHTML = html;
+        body.appendChild(wrap);
+        body.scrollTop = body.scrollHeight;
+        wrap.onclick = function (e) {
+            var t = e.target;
+            while (t && t !== wrap && !t.getAttribute('data-ask') && !t.getAttribute('data-wa') && !t.getAttribute('data-code')) t = t.parentNode;
+            if (!t || t === wrap) return;
+            if (t.getAttribute('data-wa')) { leadForm(q, units, ''); return; }
+            if (t.getAttribute('data-code')) { leadForm(q, units, t.getAttribute('data-code')); return; }
+            var ask = t.getAttribute('data-ask');
+            if (ask) {
+                var inp = document.getElementById('chatInput');
+                inp.value = ask;
+                document.getElementById('chatForm').onsubmit({ preventDefault: function () { } });
+            }
+        };
+    }
+
     function chatBind() {
         var fab = document.getElementById('chatFab');
         var panel = document.getElementById('chatPanel');
@@ -1266,8 +1353,8 @@
                     var body = document.getElementById('chatBody');
                     var last = body.lastChild;
                     if (last) body.removeChild(last);
-                    if (reply) chatAdd(esc(reply).replace(/\n/g, '<br>'), 'bot');
-                    else chatAdd(chatAnswer(q), 'bot');
+                    if (reply) { chatAdd(esc(reply).replace(/\n/g, '<br>'), 'bot'); chatFollowUps(q, reply); }
+                    else { chatAdd(chatAnswer(q), 'bot'); }
                 });
             } else {
                 chatAdd(chatAnswer(q), 'bot');
