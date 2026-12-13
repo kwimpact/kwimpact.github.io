@@ -1223,12 +1223,197 @@
     var CHAT_API = 'https://script.google.com/macros/s/AKfycbxui_o9hMREufg5RwyPGQwjNw7dahJ1gmP1uTvJ-S9ahDcqs1dx_mEOHw1gz5PO0Q45/exec'; // لينك Apps Script Web App بعد النشر
     var chatStarted = false;
 
-    function chatContext() {
-        var pool = visibleUnits(), lines = [], i;
-        for (i = 0; i < pool.length && i < 60; i++) {
-            var u = pool[i];
-            lines.push(u.code + ' | ' + u.project + ' | ' + u.region + ' | ' + (u.area ? nf(u.area) + 'م' : '؟') + ' | ' + (u.price != null ? nf(u.price) : '؟') + ' | ' + (u.deliveryStatus || u.delivery || ''));
+    // ===== خريطة المناطق: كل وحدات الموقع (بالصور واللي من غير صور) =====
+    var REGION_KEYS = {
+        'العاصمة الإدارية': ['العاصمة الإدارية', 'العاصمة', 'العاصمه', 'الادارية', 'الاداريه', 'نيو كابيتال'],
+        'التجمع الخامس': ['التجمع الخامس', 'التجمع', 'القاهرة الجديدة', 'القاهره الجديده', 'الخامس'],
+        'العلمين': ['العلمين', 'العالمين', 'العلميين'],
+        'الساحل الشمالي': ['الساحل الشمالي', 'الساحل', 'الشمالي', 'راس الحكمة', 'سيدي حنيش', 'الضبعة'],
+        'الشيخ زايد': ['الشيخ زايد', 'زايد'],
+        '٦ أكتوبر': ['اكتوبر', 'أكتوبر', '٦ اكتوبر'],
+        'نيو زايد': ['نيو زايد', 'حدائق اكتوبر'],
+        'السخنة': ['السخنة', 'السخنه'],
+        'المستقبل': ['المستقبل', 'مدينة المستقبل']
+    };
+
+    function regionGroups() {
+        var vis = visibleUnits(), np = noPhotoUnits(), map = {}, order = [], i, u, r, g, k;
+        function blank(label) { return { label: label, n: 0, np: 0, min: null, max: null, fawri: 0, projs: {}, units: [], npUnits: [] }; }
+        for (i = 0; i < vis.length; i++) {
+            u = vis[i];
+            r = regionLabel(u.region || '') || 'غير مذكورة';
+            if (!map[r]) { map[r] = blank(r); order.push(r); }
+            g = map[r];
+            g.n++;
+            g.units.push(u);
+            if (u.price != null) {
+                if (g.min == null || u.price < g.min) g.min = u.price;
+                if (g.max == null || u.price > g.max) g.max = u.price;
+            }
+            if ((u.deliveryStatus || '').indexOf('فوري') >= 0) g.fawri++;
+            g.projs[u.project] = 1;
         }
+        for (i = 0; i < np.length; i++) {
+            u = np[i];
+            r = regionLabel(u.region || '') || 'غير مذكورة';
+            if (!map[r]) { map[r] = blank(r); order.push(r); }
+            map[r].np++;
+            map[r].npUnits.push(u);
+            map[r].projs[u.project] = 1;
+        }
+        return { order: order, map: map };
+    }
+
+    function projCountOf(g) {
+        var n = 0, k;
+        for (k in g.projs) if (g.projs.hasOwnProperty(k)) n++;
+        return n;
+    }
+
+    function kbCity(label) {
+        if (!KB || !KB.cities) return null;
+        var ln = looseNorm(label), i, j, c, al;
+        for (i = 0; i < KB.cities.length; i++) {
+            c = KB.cities[i];
+            if (looseNorm(c.name).indexOf(ln) >= 0 || ln.indexOf(looseNorm(c.name)) >= 0) return c;
+            al = c.aliases || [];
+            for (j = 0; j < al.length; j++) {
+                if (looseNorm(al[j]).indexOf(ln) >= 0 || ln.indexOf(looseNorm(al[j])) >= 0) return c;
+            }
+        }
+        return null;
+    }
+
+    function regionInQuestion(q) {
+        var gs = regionGroups(), t = looseNorm(q || ''), qTok = tokensOf(q || ''), i, j, r, keys, k;
+        if (!t) return null;
+        for (i = 0; i < gs.order.length; i++) {
+            r = gs.order[i];
+            if (t.indexOf(looseNorm(r)) >= 0) return r;
+        }
+        for (i = 0; i < gs.order.length; i++) {
+            r = gs.order[i];
+            keys = REGION_KEYS[r] || [];
+            for (j = 0; j < keys.length; j++) {
+                k = looseNorm(keys[j]);
+                if (k && t.indexOf(k) >= 0) return r;
+            }
+        }
+        for (i = 0; i < gs.order.length; i++) {
+            r = gs.order[i];
+            if (fuzzyHas(qTok, r)) return r;
+            keys = REGION_KEYS[r] || [];
+            for (j = 0; j < keys.length; j++) if (fuzzyHas(qTok, keys[j])) return r;
+        }
+        return null;
+    }
+
+    var REGION_FILLER = ('معلومات معلومه عن عايز عاوز اعرف عندك عندكم في فيه ايه وحدات وحده شقق شقه ' +
+        'متاح المتاح متاحه لو سمحت قوللي قولي ممكن تفاصيل هو هي يعني من على يا فهمي انا حابب ' +
+        'اشوف تكون اللي موجود موجوده فيها عليه كده بخصوص اكتر أكثر برضو كمان اقول قول').split(' ');
+
+    function regionOnly(q) {
+        var label = regionInQuestion(q);
+        if (!label) return null;
+        var toks = tokensOf(q), ln = looseNorm(label), keys = REGION_KEYS[label] || [],
+            known = {}, i, j, t, kt, rest = 0;
+        for (i = 0; i < REGION_FILLER.length; i++) known[REGION_FILLER[i]] = 1;
+        for (i = 0; i < keys.length; i++) {
+            kt = tokensOf(keys[i]);
+            for (j = 0; j < kt.length; j++) known[kt[j]] = 1;
+        }
+        for (i = 0; i < toks.length; i++) {
+            t = toks[i];
+            if (known[t]) continue;
+            if (ln.indexOf(t) >= 0) continue;
+            rest++;
+        }
+        return rest === 0 ? label : null;
+    }
+
+    function arPhrase(n, one, two, few, many) {
+        if (n === 2) return two;
+        return n + ' ' + arCount(n, one, two, few, many);
+    }
+
+    function arCount(n, one, two, few, many) {
+        if (n === 1) return one;
+        if (n === 2) return two;
+        if (n >= 3 && n <= 10) return few;
+        return many;
+    }
+
+    function regionAnswer(label) {
+        var gs = regionGroups(), g = gs.map[label], city = kbCity(label), i, u, out, list;
+        if (!g) return null;
+        out = '<b>' + esc(label) + '</b>';
+        if (city && city.line) out += ': ' + esc(city.line);
+        if (g.n > 0) {
+            var pn = projCountOf(g);
+            out += '<br>عندنا دلوقتي <b>' + arPhrase(g.n, 'وحدة', 'وحدتين', 'وحدات', 'وحدة') + '</b> في <b>' + arPhrase(pn, 'مشروع', 'مشروعين', 'مشروعات', 'مشروع') + '</b> في ' + esc(label);
+            if (g.fawri === 1) out += '، منها وحدة واحدة استلام فوري';
+            else if (g.fawri === 2) out += '، منها وحدتين استلام فوري';
+            else if (g.fawri > 2) out += '، منها <b>' + arPhrase(g.fawri, 'وحدة', 'وحدتين', 'وحدات', 'وحدة') + '</b> استلام فوري';
+            if (g.min != null) out += '، والأسعار <b>تبدأ من ' + money(g.min) + '</b>';
+            out += '.';
+            list = g.units.slice(0);
+            list.sort(function (a, b) { return (a.price == null ? 1e15 : a.price) - (b.price == null ? 1e15 : b.price); });
+            out += '<ul style="margin:8px 0;padding-inline-start:18px">';
+            for (i = 0; i < list.length && i < 3; i++) {
+                u = list[i];
+                out += '<li style="margin-bottom:6px">' + esc(u.project);
+                if (u.area) out += ' — ' + nf(u.area) + ' م²';
+                if (u.price != null) out += ' — يبدأ من ' + money(u.price);
+                if (u.deliveryStatus || u.delivery) out += ' — ' + esc(u.deliveryStatus || u.delivery);
+                out += '</li>';
+            }
+            out += '</ul>';
+            out += 'عايز وحدات بمساحة أو ميزانية معينة في ' + esc(label) + '؟ اكتبلي المساحة أو السعر وأنا أفلترها.';
+            return out;
+        }
+        if (g.np > 0) {
+            var npn = projCountOf(g);
+            out += '<br>الوحدات المتاحة عندنا في ' + esc(label) + ' من غير صور للمشروع — <b>' + arPhrase(g.np, 'وحدة', 'وحدتين', 'وحدات', 'وحدة') + '</b> في <b>' + arPhrase(npn, 'مشروع', 'مشروعين', 'مشروعات', 'مشروع') + '</b>.';
+            out += ' موجودة كلها في صفحة <a href="./no-photos.html" target="_blank" rel="noreferrer">وحدات من غير صور للمشروع</a>، وكل وحدة ليها صفحة تفاصيل كاملة.';
+            return out;
+        }
+        return null;
+    }
+
+    function chatContext(q) {
+        var gs = regionGroups(), lines = [], unitLines = [], seen = {}, i, j, g, r, u, k, add, focus;
+        lines.push('ملخص المناطق المتاحة على الموقع:');
+        for (i = 0; i < gs.order.length; i++) {
+            r = gs.order[i];
+            g = gs.map[r];
+            if (!g.n) {
+                lines.push('- ' + r + ': ' + g.np + ' وحدة من غير صور للمشروع (في صفحة منفصلة)');
+                continue;
+            }
+            lines.push('- ' + r + ': ' + g.n + ' وحدة في ' + projCountOf(g) + ' مشروع' +
+                (g.min != null ? '، تبدأ من ' + nf(g.min) + ' حتى ' + nf(g.max) + ' ج.م' : '') +
+                (g.fawri ? '، منها ' + g.fawri + ' استلام فوري' : '') +
+                (g.np ? ' (+ ' + g.np + ' وحدة من غير صور)' : ''));
+        }
+        add = function (u) {
+            if (!u || seen[u.code]) return;
+            seen[u.code] = 1;
+            unitLines.push(u.code + ' | ' + u.project + ' | ' + regionLabel(u.region || '') + ' | ' +
+                (u.area ? nf(u.area) + 'م' : '؟') + ' | ' + (u.price != null ? nf(u.price) : '؟') + ' | ' +
+                (u.deliveryStatus || u.delivery || ''));
+        };
+        focus = regionInQuestion(q);
+        if (focus && gs.map[focus]) {
+            g = gs.map[focus];
+            for (i = 0; i < g.units.length && i < 30; i++) add(g.units[i]);
+        }
+        for (i = 0; i < gs.order.length; i++) {
+            g = gs.map[gs.order[i]];
+            for (j = 0; j < g.units.length && j < 3; j++) add(g.units[j]);
+        }
+        lines.push('');
+        lines.push('وحدات (كود | مشروع | منطقة | مساحة | سعر يبدأ من | حالة التسليم):');
+        for (i = 0; i < unitLines.length; i++) lines.push(unitLines[i]);
         return lines.join('\n');
     }
 
@@ -1246,7 +1431,7 @@
             }
             done(null);
         };
-        xhr.send(JSON.stringify({ q: q, context: chatContext(), origin: 'kwimpact.github.io' }));
+        xhr.send(JSON.stringify({ q: q, context: chatContext(q), origin: 'kwimpact.github.io' }));
     }
 
     function chatAdd(text, who) {
@@ -1581,11 +1766,7 @@
         var wrap = document.createElement('div');
         wrap.className = 'chat-followups';
         var html = units.length ? chatUnitCards(units) : '';
-        html += '<div class="chat-qs">' +
-            '<button type="button" class="chat-chip" data-ask="عايز أعرف نظام الأقساط وطرق الدفع">الأقساط وطرق الدفع</button>' +
-            '<button type="button" class="chat-chip" data-ask="عايز وحدات مشابهة بنفس الميزانية">وحدات مشابهة</button>' +
-            '<button type="button" class="chat-chip chat-chip-wa" data-wa="1">كلم فهمي على واتساب</button>' +
-            '</div>';
+        if (!html) return;
         wrap.innerHTML = html;
         body.appendChild(wrap);
         body.scrollTop = body.scrollHeight;
@@ -1622,14 +1803,24 @@
             inp.value = '';
             var roi = roiAnswer(q);
             if (roi) { chatAdd(roi, 'bot'); return; }
+            var regOnly = regionOnly(q), regText = regOnly ? regionAnswer(regOnly) : null;
+            if (regText) { chatAdd(regText, 'bot'); return; }
             if (CHAT_API) {
                 chatAdd('بفكر…', 'bot');
                 chatRemote(q, function (reply) {
                     var body = document.getElementById('chatBody');
                     var last = body.lastChild;
                     if (last) body.removeChild(last);
-                    if (reply) { chatAdd(esc(reply).replace(/\n/g, '<br>'), 'bot'); chatFollowUps(q, reply); }
-                    else { chatAdd(chatAnswer(q), 'bot'); }
+                    if (reply) {
+                        if (!unitsFromText(reply).length && /مش متاح|غير متاح|مش عندي|مش متوفر|مفيش بيانات|مش موجود/.test(reply)) {
+                            var reg = regionInQuestion(q), regFix = reg ? regionAnswer(reg) : null;
+                            if (regFix) { chatAdd(regFix, 'bot'); return; }
+                        }
+                        chatAdd(esc(reply).replace(/\n/g, '<br>'), 'bot');
+                        chatFollowUps(q, reply);
+                    } else {
+                        chatAdd(chatAnswer(q), 'bot');
+                    }
                 });
             } else {
                 chatAdd(chatAnswer(q), 'bot');
