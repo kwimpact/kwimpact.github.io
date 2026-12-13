@@ -625,3 +625,11 @@ body, .page { font-family: var(--font); }
 .hero > *:not(.hero-img) { z-index: 2; }
 .hero-img { z-index: 0; }
 .hero-img-credit { z-index: 2; inset-block-end: 8px; inset-block-start: auto; inset-inline-start: 12px; inset-inline-end: auto; }
+
+/* ضبط نهائي للهيرو */
+.hero { min-height: 0; padding: 14px 14px 30px; }
+.hero::before { background: linear-gradient(180deg, rgb(24 10 14 / 0.34) 0%, rgb(90 16 28 / 0.62) 52%, rgb(52 44 40 / 0.90) 100%); }
+.hero h1 { font-size: 25px; }
+.hero-sub { font-size: 12.5px; margin-top: 6px; }
+.hero-img-credit { top: auto; bottom: 6px; left: 12px; right: auto; color: rgb(255 255 255 / 0.6); }
+.stat-cards { margin-top: -20px; }
