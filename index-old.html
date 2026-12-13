@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>kw IMPACT Investments — وحدات جاهزة للاستلام</title>
+<meta name="description" content="وحدات سكنية جاهزة للاستلام في العاصمة الإدارية والقاهرة الجديدة والعلمين والساحل الشمالي، بأسعار «تبدأ من» وكود لكل وحدة." />
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" />
+<link rel="stylesheet" href="./style.css?v=53" />
+</head>
+<body>
+<div id="mainWrap">
+<div class="page">
+    <section class="hero">
+        <img class="hero-img" src="./photos/bleuvert-1.jpg" alt="" />
+        <span class="hero-img-credit">صور من كتالوج المشروع</span>
+        <div class="brand">
+            <span class="brand-logo"><img src="./kw-impact.png" alt="kw IMPACT Investments" /></span>
+            <span class="brand-name">kw IMPACT Investments</span>
+        </div>
+        <h1>وحدات مميزة مختارة</h1>
+        <p class="hero-sub">أقوى العروض المتاحة دلوقتي — استلام فوري واستلام قريب</p>
+        <p class="hero-ready" id="heroReady">كل الوحدات استلام فوري</p>
+        <div class="search">
+            <input id="q" type="search" placeholder="ابحث بكود الوحدة أو المشروع" aria-label="ابحث بكود الوحدة أو المشروع" />
+        </div>
+        <div class="chips" id="chips"></div>
+        <div class="region-sheet" id="regionSheet" style="display:none">
+            <input id="regionSearch" type="search" placeholder="دوّر على منطقة" aria-label="دوّر على منطقة" />
+            <div class="region-list" id="regionList"></div>
+        </div>
+        <div class="hero-stats" id="stats"><span>بنحمّل الوحدات…</span></div>
+    </section>
+
+    <p class="hero-credit">صور من كتالوج المشروع</p>
+    <div class="stat-cards" id="statCards"></div>
+
+    <section class="sec" id="projectsSec">
+        <div class="sec-head"><h2>المشروعات</h2><span id="projCount"></span></div>
+        <div class="rail" id="rail"></div>
+    </section>
+
+    <section class="sec" id="unitsSec">
+        <div class="sec-head"><h2>المشروعات المتاحة</h2><span id="unitCount"></span></div>
+        <div class="filter-row">
+            <button type="button" class="filter-btn" id="openFilters">فلاتر <span class="filter-count" id="filterCount"></span></button>
+            <button type="button" class="filter-btn" id="listPdf">قايمة الوحدات PDF</button>
+        </div>
+        <div class="filter-sheet" id="filterSheet" style="display:none">
+            <div class="filter-sheet-head"><b>فلاتر</b><button type="button" class="filter-done" id="closeFilters">تم</button></div>
+            <div class="filterbar" id="filters"></div>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="empty" style="display:none"><p>مفيش وحدات مطابقة للفلتر ده.</p><button type="button" class="chip" id="resetEmpty">شيل الفلاتر</button></div>
+        <a class="wa-strip" href="https://wa.me/201106682232?text=%D8%A3%D9%87%D9%84%D8%A7%D9%8B%20%D9%81%D9%87%D9%85%D9%8A%D8%8C%20%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D9%81%20%D8%AA%D9%81%D8%A7%D8%B5%D9%8A%D9%84%20%D8%B9%D9%86%20%D8%A7%D9%84%D9%88%D8%AD%D8%AF%D8%A7%D8%AA%20%D8%A7%D9%84%D9%85%D8%AA%D8%A7%D8%AD%D8%A9." target="_blank" rel="noreferrer">
+            <img src="./fahmy.jpg" alt="" />
+            <span class="wa-strip-txt"><b>كلّم فهمي على واتساب</b><small>لو محتاج تفاصيل وحدة معينة أو ترشيح لمشروع يناسبك</small></span>
+            <span class="wa-strip-go">واتساب</span>
+        </a>
+    </section>
+
+    <section class="sec trust" id="trustSec">
+        <div class="sec-head"><h2>ليه تختار KW Impact؟</h2></div>
+        <div class="trust-grid">
+            <div class="trust-item"><span class="trust-ico">✓</span><b>مطورون عقاريون معتمدون</b><p>نتعاون مع نخبة من المطورين العقاريين الموثوقين، ونحرص على تقديم مشروعات من جهات ذات مصداقية في السوق المصري.</p></div>
+            <div class="trust-item"><span class="trust-ico">✓</span><b>وحدات موثقة وبيانات محدثة</b><p>كل وحدة لها كود تعريفي خاص، وبيانات تفصيلية محدثة تشمل الأسعار والمساحات وأنظمة السداد ومواعيد الاستلام.</p></div>
+            <div class="trust-item"><span class="trust-ico">✓</span><b>دعم ومتابعة حتى الاستلام</b><p>مش بننتهي عند إتمام البيع؛ بنفضل معاك في كل خطوة، ونتابع معاك من أول استفسار وحتى استلام وحدتك.</p></div>
+        </div>
+    </section>
+
+    <section class="sec" id="reelsSec">
+        <div class="sec-head"><h2>ريلز معلومات عقارية</h2><span id="reelCount"></span></div>
+        <p class="sec-sub">فيديوهات قصيرة بمعلومات تفيدك قبل ما تشتري.</p>
+        <div class="reels" id="reels"></div>
+    </section>
+
+    <footer class="foot">
+        <div class="foot-top">
+            <div class="foot-brand-block">
+                <span class="foot-logo"><img src="./kw-impact.png" alt="kw IMPACT Investments" /></span>
+                <div><b>kw IMPACT Investments</b><span>وحدات سكنية مختارة في مصر</span></div>
+            </div>
+            <div class="foot-links">
+                <a href="tel:+201106682232" dir="ltr">+20 110 668 2232</a>
+            </div>
+        </div>
+        <p class="foot-note">الأسعار المعروضة «تبدأ من» وبتتغير، وبتتأكد مع المستشار قبل الحجز. الصفحة للعرض بس، مفيش حجز ولا دفع منها.</p>
+        <p class="foot-more"><a href="./no-photos.html" id="npLink">وحدات من غير صور للمشروع</a></p>
+    </footer>
+</div>
+</div>
+
+<div id="unitPage" style="display:none"></div>
+<div id="cmpPage" style="display:none"></div>
+<div class="toast" id="toast"></div>
+
+<div class="reel-modal" id="reelModal" style="display:none">
+    <div class="reel-modal-inner">
+        <button type="button" class="reel-close" id="reelClose" aria-label="اقفل">×</button>
+        <video id="reelVideo" controls playsinline webkit-playsinline preload="none"></video>
+        <p class="reel-title" id="reelTitle"></p>
+    </div>
+</div>
+
+<button type="button" class="chat-fab" id="chatFab">
+    <img src="./fahmy.jpg" alt="" /><span>كلّم فهمي AI</span>
+</button>
+
+<div class="chat-panel" id="chatPanel" style="display:none">
+    <div class="chat-head">
+        <span class="chat-title"><img src="./fahmy.jpg" alt="" /> فهمي AI</span>
+        <button type="button" class="chat-x" id="chatClose" aria-label="اقفل">×</button>
+    </div>
+    <div class="chat-body" id="chatBody"></div>
+    <form class="chat-form" id="chatForm">
+        <input id="chatInput" type="text" placeholder="اسألني أي سؤال عقاري… أو اكتب مشروع أو منطقة وميزانية" autocomplete="off" />
+        <button type="submit" id="chatSend">ابعث</button>
+    </form>
+</div>
+
+<div id="printDoc"></div>
+<script src="./pdf.js?v=4"></script>
+<script src="./app.js?v=78"></script>
+</body>
+</html>

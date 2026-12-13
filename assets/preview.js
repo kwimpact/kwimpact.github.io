@@ -6,7 +6,7 @@
     'use strict';
 
     var CSV_URL = 'https://docs.google.com/spreadsheets/d/1j0K7nmOWTy7ksXPr90FdlRFHppCK2do3XCLyboI2g_0/gviz/tq?tqx=out:csv&gid=1609579058';
-    var CHAT_API = 'https://script.google.com/macros/s/AKfycbxui_o9hMREufg5RwyPGQwjNw7dahJ1gmP1uTvJ-S9ahDcqs1dx_mEOHw1gz5PO0Q45/exec';
+    var CHAT_API = 'https://script.google.com/macros/s/AKfycbzbsX4S4TT6lU8qSAELNpokmBZ2kfVYIRAtow0yaywYHGWZxZyC3VQ7JhDPhUbMDvCC/exec';
     var WA_NUMBER = '201106682232';
     var TEL = 'tel:+201106682232';
     var TEL_TXT = '0110 668 2232';
@@ -838,7 +838,7 @@
         var xhr = new XMLHttpRequest();
         xhr.open('POST', CHAT_API, true);
         xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
-        xhr.timeout = 30000;
+        xhr.timeout = 12000;
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== 4) return;
             if (xhr.status >= 200 && xhr.status < 300) {
