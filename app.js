@@ -436,6 +436,10 @@
         var seen = {}, names = [], i;
         var vis = visibleUnits();
         for (i = 0; i < vis.length; i++) { if (!seen[vis[i].project]) { seen[vis[i].project] = 1; names.push(vis[i].project); } }
+        // اللي ليه صور الأول في الريل كمان
+        var withPh = [], noPh = [];
+        for (i = 0; i < names.length; i++) (hasPhotos(names[i]) ? withPh : noPh).push(names[i]);
+        names = withPh.concat(noPh);
         var html = '';
         for (i = 0; i < names.length; i++) {
             var name = names[i], count = 0, min = null, dev = '', reg = '';
@@ -578,17 +582,26 @@
                 out.push(p);
             }
         }
-        out.sort(function (a, b) {
+        // المشروعات اللي ليها صور الأول، واللي من غير صور في آخر القايمة
+        var photoP = [], plainP = [];
+        for (i = 0; i < out.length; i++) {
+            if (hasPhotos(out[i].name)) photoP.push(out[i]); else plainP.push(out[i]);
+        }
+        var order = function (a, b) {
             if ((b.fawri > 0) !== (a.fawri > 0)) return b.fawri > 0 ? 1 : -1;
             return b.score - a.score || (a.minPrice == null ? Infinity : a.minPrice) - (b.minPrice == null ? Infinity : b.minPrice);
-        });
+        };
+        photoP.sort(order);
+        plainP.sort(order);
         if (!keepLimit) state.limit = PROJECT_PAGE;
-        var shown = Math.min(out.length, state.limit || PROJECT_PAGE);
+        var shown = Math.min(out.length, Math.max(state.limit || PROJECT_PAGE, photoP.length + PROJECT_PAGE));
         var nowList = [], soonList = [], nowUnits = 0, soonUnits = 0;
-        for (i = 0; i < out.length; i++) {
-            if (out[i].fawri > 0) { nowList.push(out[i]); nowUnits += out[i].count; }
-            else { soonList.push(out[i]); soonUnits += out[i].count; }
+        for (i = 0; i < photoP.length; i++) {
+            if (photoP[i].fawri > 0) { nowList.push(photoP[i]); nowUnits += photoP[i].count; }
+            else { soonList.push(photoP[i]); soonUnits += photoP[i].count; }
         }
+        var plainUnits = 0;
+        for (i = 0; i < plainP.length; i++) plainUnits += plainP[i].count;
         var html = '', taken = 0;
         if (nowList.length) {
             html += '<div class="grid-head"><h3>استلام فوري</h3><span>' + nowList.length + ' مشروع · ' + nowUnits + ' وحدة</span></div>';
@@ -598,6 +611,11 @@
             html += '<div class="grid-head"><h3>قريب الاستلام</h3><span>' + soonList.length + ' مشروع · ' + soonUnits + ' وحدة</span></div>';
             for (i = 0; i < soonList.length && taken < shown; i++, taken++) html += projectCardHtml(soonList[i]);
         }
+        if (plainP.length && taken < shown) {
+            html += '<div class="grid-head grid-head-plain"><h3>من غير صور للمشروع</h3><span>' + plainP.length + ' مشروع · ' + plainUnits + ' وحدة</span></div>';
+            html += '<p class="grid-note">المشروعات دي مفيش ليها صور كتالوج، فمكان الصورة فاضي — الوحدات والأسعار زي ما هي.</p>';
+            for (i = 0; i < plainP.length && taken < shown; i++, taken++) html += projectCardHtml(plainP[i]);
+        }
         var more = '';
         if (out.length > shown) {
             more = '<div class="more-wrap"><button type="button" class="btn btn-secondary" id="moreBtn">شوف ' + Math.min(PROJECT_PAGE, out.length - shown) + ' مشروع كمان (' + (out.length - shown) + ' فاضلة)</button></div>';
@@ -605,7 +623,7 @@
         document.getElementById('grid').innerHTML = html + more;
         document.getElementById('empty').style.display = out.length ? 'none' : 'block';
         var uc = document.getElementById('unitCount');
-        if (uc) uc.innerHTML = out.length + ' مشروع · ' + (nowUnits + soonUnits) + ' وحدة';
+        if (uc) uc.innerHTML = out.length + ' مشروع · ' + (nowUnits + soonUnits + plainUnits) + ' وحدة';
         var mb = document.getElementById('moreBtn');
         if (mb) mb.onclick = function () { state.limit = (state.limit || PROJECT_PAGE) + PROJECT_PAGE; renderGrid(true); };
     }
