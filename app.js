@@ -897,11 +897,11 @@
             hits.push(u);
         }
         var unitSignal = !!(projectHit || regionHit || wantArea || wantPrice || wantFawri || wantQarib);
+        if (!unitSignal) {
+            var kbOnly = kbAnswer(q);
+            if (kbOnly) return kbOnly;
+        }
         if (!hits.length) {
-            if (!unitSignal) {
-                var kb = kbAnswer(q);
-                if (kb) return kb;
-            }
             return 'مفيش وحدة مطابقة للوصف ده دلوقتي. جرّب تقولي المشروع أو المنطقة أو المساحة، أو اسألني عن الإجراءات والأسعار والمناطق، أو كلّم فهمي على واتساب وأدورلك بنفسي.';
         }
         hits.sort(function (a, b) { return (b.score || 0) - (a.score || 0); });
