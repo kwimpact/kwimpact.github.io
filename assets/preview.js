@@ -887,12 +887,29 @@
         return null;
     }
 
+    var NO_MATCH_MSG = 'اللي بتدور عليه مش متاح عندنا دلوقتي — بس قولنا محتاج إيه بالظبط. كلمنا على واتساب وهنكمل معاك استفسارك ونوفرلك اللي محتاجه.';
+
+    function sanitizeReply(t) {
+        var o = String(t == null ? '' : t);
+        o = o.replace(/\*\*/g, '');
+        o = o.replace(/(^|\n)\s*#{1,6}\s*/g, '$1');
+        o = o.replace(/[*#]/g, '');
+        if (/(مش متوفر|غير متوفر|مش متاح|غير متاح|مش متاحة|مش موجود|مفيش عندنا|مفيش بيانات)/.test(o)) return NO_MATCH_MSG;
+        return o;
+    }
+
     function localAnswer(q) {
         try {
             var t = norm(q);
             if (/^(ازيك|ازايك|اخبارك|عامل ايه|اهلا|هاي|هلا|مرحبا|السلام عليكم|صباح الخير|مساء الخير)/.test(t)) return 'أهلًا بيك، تحت أمرك. تحب أساعدك في إيه؟';
             var purpose = { 'السكن': 'سكن', 'سكن': 'سكن', 'الاستثمار': 'استثمار', 'استثمار': 'استثمار', 'مصيف': 'مصيف' };
             if (purpose[t]) return 'تمام، ' + purpose[t] + '. تحب تدور في منطقة معينة، ولا أرشحلك حسب ميزانيتك؟';
+            var codeM = String(toEn(q)).match(/KW-\d{3,}/i);
+            if (codeM) {
+                var found = null, ci;
+                for (ci = 0; ci < VIS.length; ci++) if (String(VIS[ci].code).toUpperCase() === codeM[0].toUpperCase()) { found = VIS[ci]; break; }
+                if (!found) return NO_MATCH_MSG;
+            }
             var psm = psmLocal(q);
             if (psm) return psm;
             if (/(ضريبه|ضريبة|شهر عقاري|تسجيل|توكيل|رسوم|عقد|قانون|تمليك|تصرف|محامي|بنك|تمويل|يمول|قرض|مبادر|فايد)/.test(t) || /(تأجر|تاجر|ايجار|إيجار)/.test(t)) {
@@ -940,7 +957,7 @@
             if (xhr.status >= 200 && xhr.status < 300) {
                 try {
                     var d = JSON.parse(xhr.responseText);
-                    if (d && d.ok && d.reply) { finish(d.reply); return; }
+                    if (d && d.ok && d.reply) { finish(sanitizeReply(d.reply)); return; }
                 } catch (e) { }
             }
             finish('معلش، الشات مش راضي يرد دلوقتي. كلّمني على <a href="' + TEL + '">' + TEL_TXT + '</a> وأنا أرد عليك فورًا.');
