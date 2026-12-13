@@ -18,7 +18,9 @@
         's1-taval': ['s1taval-1.jpg', 's1taval-2.jpg', 's1taval-3.jpg', 's1taval-4.jpg'],
         'midtown new capital villa': ['midtownnewcapitalvilla-1.jpg', 'midtownnewcapitalvilla-2.jpg', 'midtownnewcapitalvilla-3.jpg', 'midtownnewcapitalvilla-4.jpg'],
         'downtown new alamein': ['downtownnewalamein-1.jpg'],
-        'hacienda heneish': ['haciendaheneish-1.jpg']
+        'hacienda heneish': ['haciendaheneish-1.jpg'],
+        'jade park': ['jadepark-1.jpg'],
+        'cluster-bloomfields': ['clusterbloomfields-1.jpg']
     };
 
     var PRICE_BUCKETS = [
@@ -65,6 +67,8 @@
         return 'غير محدد';
     }
     function photosOf(project) { return PHOTOS[norm(project)] || []; }
+    // مشروع من غير صورة حقيقية مبيظهرش في الصفحة خالص
+    function hasPhotos(project) { return photosOf(project).length > 0; }
 
     var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
     function fmtDate(v) {
@@ -171,6 +175,7 @@
         var list = [];
         for (i = 0; i < UNITS.length; i++) {
             var u = UNITS[i];
+            if (!hasPhotos(u.project)) continue;
             if (state.city !== 'all' && u.region !== state.city) continue;
             if (state.project !== 'all' && u.project !== state.project) continue;
             if (state.type !== 'all' && u.type !== state.type) continue;
