@@ -475,3 +475,19 @@ body { background: #faf8f6; }
 .filter-sheet .filterbar { grid-template-columns: 1fr; }
 .filter-sheet .pill { padding: 8px 12px; }
 .filter-sheet .pill select { font-size: 14px; }
+
+/* ===== تحسين الخط والمسافات ===== */
+.page { font-size: 15px; line-height: 1.75; }
+.sec { margin-top: 30px; }
+.sec-head { margin-bottom: 14px; }
+.sec-head h2 { font-size: 20px; }
+.hero h1 { line-height: 1.35; }
+.hero-sub { line-height: 1.85; }
+.card-head h3 { font-size: 16px; }
+.card-price strong { font-size: 20px; }
+.card .area { font-size: 13px; }
+.card-body { gap: 10px; padding: 14px 15px 15px; }
+.card-actions { gap: 10px; }
+.grid { gap: 16px; }
+.chip { font-size: 13.5px; padding: 9px 13px; }
+.btn { font-size: 14.5px; }
