@@ -683,8 +683,35 @@
     }
 
 
-    // ===== شات فهمي (شغال من بيانات الشيت) =====
+    // ===== شات فهمي =====
+    var CHAT_API = ''; // لينك Apps Script Web App بعد النشر
     var chatStarted = false;
+
+    function chatContext() {
+        var pool = CURATED.length ? CURATED : visibleUnits(), lines = [], i;
+        for (i = 0; i < pool.length && i < 60; i++) {
+            var u = pool[i];
+            lines.push(u.code + ' | ' + u.project + ' | ' + u.region + ' | ' + (u.area ? nf(u.area) + 'م' : '؟') + ' | ' + (u.price != null ? nf(u.price) : '؟') + ' | ' + (u.deliveryStatus || u.delivery || ''));
+        }
+        return lines.join('\n');
+    }
+
+    function chatRemote(q, done) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', CHAT_API, true);
+        xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    var d = JSON.parse(xhr.responseText);
+                    if (d && d.ok && d.reply) { done(d.reply); return; }
+                } catch (e) { }
+            }
+            done(null);
+        };
+        xhr.send(JSON.stringify({ q: q, context: chatContext(), origin: 'kwimpact.github.io' }));
+    }
 
     function chatAdd(text, who) {
         var body = document.getElementById('chatBody');
@@ -774,7 +801,18 @@
             if (!q) return;
             chatAdd(esc(q), 'me');
             inp.value = '';
-            chatAdd(chatAnswer(q), 'bot');
+            if (CHAT_API) {
+                chatAdd('بفكر…', 'bot');
+                chatRemote(q, function (reply) {
+                    var body = document.getElementById('chatBody');
+                    var last = body.lastChild;
+                    if (last) body.removeChild(last);
+                    if (reply) chatAdd(esc(reply).replace(/\n/g, '<br>'), 'bot');
+                    else chatAdd(chatAnswer(q), 'bot');
+                });
+            } else {
+                chatAdd(chatAnswer(q), 'bot');
+            }
         };
     }
 
