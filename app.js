@@ -383,6 +383,7 @@
         return '<article class="card" data-code="' + esc(u.code) + '">' +
                 '<div class="card-media">' + galleryHtml(photosOf(u.project), u.project, false) + '</div>' +
                 '<div class="card-body"><div class="card-head"><h3>' + esc(u.project) + '</h3><span class="code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
+                '<div class="card-score">درجة التميّز ' + (u.score || 0) + (u.why && u.why.length ? ' · ' + esc(u.why.join(' · ')) : '') + '</div>' +
                 '<div class="card-price"><span><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong></span>' +
                 '<span class="area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
                 '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-open="' + esc(u.code) + '">التفاصيل</button>' +
