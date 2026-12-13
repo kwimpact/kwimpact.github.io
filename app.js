@@ -37,7 +37,8 @@
         { value: 'a4', label: 'أكتر من 250 متر', min: 251, max: Infinity }
     ];
 
-    var state = { search: '', city: 'all', project: 'all', type: 'all', unitType: 'all', deliveryStatus: 'all', price: 'all', area: 'all', sort: 'pa' };
+    var state = { search: '', city: 'all', project: 'all', type: 'all', unitType: 'all', deliveryStatus: 'all', price: 'all', area: 'all', sort: 'pa', limit: 40 };
+    var PAGE = 40;
     var UNITS = [];
 
     function esc(v) {
@@ -305,8 +306,11 @@
                 '<a class="btn btn-primary btn-compact" href="' + waLink(u) + '" target="_blank" rel="noreferrer">واتساب</a></div></div></article>';
     }
 
-    function renderGrid() {
-        var list = filtered(), html = '', i;
+    function renderGrid(keepLimit) {
+        var all = filtered(), list, html = '', i;
+        if (!keepLimit) state.limit = PAGE;
+        var shown = Math.min(all.length, state.limit || PAGE);
+        list = all.slice(0, shown);
         var groups = {}, order = [], g;
         for (i = 0; i < list.length; i++) {
             g = list[i].deliveryStatus || '';
@@ -325,8 +329,14 @@
             }
             for (i = 0; i < groups[order[k]].length; i++) html += cardHtml(groups[order[k]][i]);
         }
-        document.getElementById('grid').innerHTML = html;
-        document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+        var more = '';
+        if (all.length > shown) {
+            more = '<div class="more-wrap"><button type="button" class="btn btn-secondary" id="moreBtn">شوف ' + Math.min(PAGE, all.length - shown) + ' وحدة كمان (' + (all.length - shown) + ' فاضلة)</button></div>';
+        }
+        document.getElementById('grid').innerHTML = html + more;
+        document.getElementById('empty').style.display = all.length ? 'none' : 'block';
+        var mb = document.getElementById('moreBtn');
+        if (mb) mb.onclick = function () { state.limit = (state.limit || PAGE) + PAGE; renderGrid(true); };
     }
 
     function showUnit(code) {
