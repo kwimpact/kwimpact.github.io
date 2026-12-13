@@ -324,6 +324,14 @@
 
         var shownCount = CURATED.length || vis.length;
         document.getElementById('stats').innerHTML = '<span>' + shownCount + ' وحدة مختارة</span><span>' + projectCount + ' مشروع</span>' + (latest ? '<span>آخر تحديث ' + esc(fmtDate(latest)) + '</span>' : '');
+        var fawriCount = 0, fi;
+        for (fi = 0; fi < CURATED.length; fi++) if ((CURATED[fi].deliveryStatus || '').indexOf('فوري') >= 0) fawriCount++;
+        var sc = document.getElementById('statCards');
+        if (sc) {
+            sc.innerHTML = '<div class="stat-card"><b>' + shownCount + '</b><span>وحدة مختارة</span></div>' +
+                '<div class="stat-card"><b>' + projectCount + '</b><span>مشروع متاح</span></div>' +
+                '<div class="stat-card"><b>' + fawriCount + '</b><span>استلام فوري</span></div>';
+        }
         document.getElementById('projCount').textContent = projectCount + ' مشروع';
         document.getElementById('unitCount').textContent = (CURATED.length || vis.length) + ' وحدة مختارة';
     }
@@ -1086,11 +1094,26 @@
         };
     }
 
+    function reveal() {
+        var els = document.querySelectorAll('.sec, .stat-card, .trust-item'), i;
+        if (!('IntersectionObserver' in window)) {
+            for (i = 0; i < els.length; i++) els[i].className += ' in';
+            return;
+        }
+        var io = new IntersectionObserver(function (entries) {
+            for (var k = 0; k < entries.length; k++) {
+                if (entries[k].isIntersecting) { entries[k].target.className += ' in'; io.unobserve(entries[k].target); }
+            }
+        }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+        for (i = 0; i < els.length; i++) { els[i].className += ' reveal'; io.observe(els[i]); }
+    }
+
     function start() {
         bind();
         chatBind();
         loadKB();
         loadReels();
+        reveal();
         load();
     }
 

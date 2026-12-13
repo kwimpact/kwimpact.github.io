@@ -548,3 +548,74 @@ body { background: #faf8f6; }
 .urow-price strong { font-size: 15px; font-weight: 800; color: var(--red); font-variant-numeric: tabular-nums; }
 .urow-actions { display: flex; gap: 6px; flex: 1 1 100%; }
 .urow-actions > * { flex: 1 1 0; justify-content: center; }
+
+/* ============ ترقية بصرية ============ */
+:root {
+    --font: "Cairo", "Tajawal", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --t1: 27px; --t2: 20px; --t3: 16px; --t4: 14px; --t5: 12.5px; --t6: 11px;
+    --shadow: 0 2px 10px rgb(28 25 23 / 0.06);
+    --shadow-lg: 0 8px 24px rgb(28 25 23 / 0.10);
+}
+body, .page { font-family: var(--font); }
+.hero h1 { font-size: var(--t1); font-weight: 800; }
+.sec-head h2 { font-size: var(--t2); font-weight: 800; }
+.card-head h3 { font-size: var(--t3); }
+.card-price strong { font-size: 20px; }
+
+/* الهيرو بصورة مشروع حقيقية */
+.hero { padding: 16px 16px 18px; min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; }
+.hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.hero::before { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgb(28 12 16 / 0.55) 0%, rgb(109 18 34 / 0.72) 45%, rgb(74 64 56 / 0.88) 100%); }
+.hero::after { z-index: 0; }
+.hero > *:not(.hero-img) { position: relative; z-index: 1; }
+.hero-img-credit { position: absolute; inset-block-end: 8px; inset-inline-start: 12px; z-index: 1; font-size: 10px; color: rgb(255 255 255 / 0.65); }
+.hero-sub { color: rgb(255 255 255 / 0.88); }
+.hero-stats { display: none; }
+
+/* كروت الأرقام تحت الهيرو */
+.stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: -22px 10px 4px; position: relative; z-index: 2; }
+.stat-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; text-align: center; box-shadow: var(--shadow); }
+.stat-card b { display: block; font-size: 19px; font-weight: 800; color: var(--red); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat-card span { display: block; font-size: 10.5px; color: var(--ink3); margin-top: 3px; font-weight: 600; }
+
+/* الكروت */
+.card { border-radius: 12px; box-shadow: var(--shadow); }
+.card-media { border-radius: 12px 12px 0 0; }
+.card-project { transition: box-shadow .18s ease, transform .18s ease; }
+.card-project:hover { box-shadow: var(--shadow-lg); }
+.card-meta { color: var(--ink2); }
+.btn, .chip, .filter-btn, .chat-fab, button { -webkit-tap-highlight-color: transparent; }
+.btn:active, .chip:active, .filter-btn:active, .urow .btn:active { transform: scale(0.97); }
+.btn { transition: transform .12s ease, background .18s ease; }
+
+/* شريط الثقة */
+.trust-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.trust-item { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; box-shadow: var(--shadow); }
+.trust-item b { font-size: var(--t4); display: block; }
+.trust-item p { margin: 4px 0 0; font-size: var(--t5); color: var(--ink2); line-height: 1.6; }
+.trust-ico { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; align-items: center; justify-content: center; font-size: 12px; margin-inline-end: 6px; vertical-align: -3px; }
+
+/* الريلز: كاروسيل */
+.reels { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 2px 10px; }
+.reel { flex: 0 0 210px; width: 210px; scroll-snap-align: start; border-radius: 14px; box-shadow: var(--shadow); }
+.reel-thumb { height: 340px; }
+.reel-thumb .play { width: 48px; height: 48px; font-size: 17px; }
+.reel-cap { font-size: var(--t5); }
+.reels-hint { font-size: 10.5px; color: var(--ink3); margin: 0 2px 6px; }
+
+/* الفوتير */
+.foot { margin-top: 30px; border-top: 1px solid var(--line); padding-top: 16px; }
+.foot-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.foot-brand-block { display: flex; align-items: center; gap: 9px; }
+.foot-logo { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 4px 7px; }
+.foot-logo img { height: 20px; width: auto; display: block; }
+.foot-brand-block b { display: block; font-size: var(--t5); color: var(--ink); }
+.foot-brand-block span { display: block; font-size: 10.5px; color: var(--ink3); }
+.foot-links { display: flex; gap: 8px; flex-wrap: wrap; }
+.foot-links a { font-size: var(--t5); font-weight: 700; color: var(--red); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; }
+.foot-note { margin: 12px 0 0; font-size: 10.5px; line-height: 1.7; color: var(--ink3); }
+
+/* حركة خفيفة */
+.reveal { opacity: 0; transform: translateY(10px); transition: opacity .45s ease, transform .45s ease; }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } }

@@ -6,12 +6,17 @@
 <title>kw IMPACT Investments — وحدات جاهزة للاستلام</title>
 <meta name="description" content="وحدات سكنية جاهزة للاستلام في العاصمة الإدارية والقاهرة الجديدة والعلمين والساحل الشمالي، بأسعار «تبدأ من» وكود لكل وحدة." />
 <link rel="icon" href="data:," />
-<link rel="stylesheet" href="./style.css?v=24" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" />
+<link rel="stylesheet" href="./style.css?v=25" />
 </head>
 <body>
 <div id="mainWrap">
 <div class="page">
     <section class="hero">
+        <img class="hero-img" src="./photos/bleuvert-1.jpg" alt="" />
+        <span class="hero-img-credit">صور من كتالوج المشروع</span>
         <div class="brand">
             <span class="brand-logo"><img src="./kw-impact.png" alt="kw IMPACT Investments" /></span>
             <span class="brand-name">kw IMPACT Investments</span>
@@ -34,6 +39,8 @@
         <div class="hero-stats" id="stats"><span>بنحمّل الوحدات…</span></div>
     </section>
 
+    <div class="stat-cards" id="statCards"></div>
+
     <section class="sec" id="projectsSec">
         <div class="sec-head"><h2>المشروعات</h2><span id="projCount"></span></div>
         <div class="rail" id="rail"></div>
@@ -52,6 +59,15 @@
         <div class="empty" id="empty" style="display:none"><p>مفيش وحدات مطابقة للفلتر ده.</p><button type="button" class="chip" id="resetEmpty">شيل الفلاتر</button></div>
     </section>
 
+    <section class="sec trust" id="trustSec">
+        <div class="sec-head"><h2>ليه KW Impact</h2></div>
+        <div class="trust-grid">
+            <div class="trust-item"><span class="trust-ico">✓</span><b>مطورين معتمدين</b><p>بنتعامل مع مطورين موثوقين في السوق المصري.</p></div>
+            <div class="trust-item"><span class="trust-ico">✓</span><b>وحدات موثقة</b><p>كل وحدة ليها كود وبيانات محدثة من الكتالوج.</p></div>
+            <div class="trust-item"><span class="trust-ico">✓</span><b>متابعة بعد البيع</b><p>فهمي معاك من أول استفسار لحد التسليم.</p></div>
+        </div>
+    </section>
+
     <section class="sec" id="reelsSec">
         <div class="sec-head"><h2>ريلز معلومات عقارية</h2><span id="reelCount"></span></div>
         <p class="sec-sub">فيديوهات قصيرة بمعلومات تفيدك قبل ما تشتري.</p>
@@ -59,8 +75,17 @@
     </section>
 
     <footer class="foot">
-        <p>الأسعار المعروضة «تبدأ من» وبتتغير، وبتتأكد مع المستشار قبل الحجز. الصفحة للعرض بس، مفيش حجز ولا دفع منها.</p>
-        <p class="foot-brand">kw IMPACT Investments · كلّم فهمي على واتساب لأي استفسار.</p>
+        <div class="foot-top">
+            <div class="foot-brand-block">
+                <span class="foot-logo"><img src="./kw-impact.png" alt="kw IMPACT Investments" /></span>
+                <div><b>kw IMPACT Investments</b><span>وحدات سكنية مختارة في مصر</span></div>
+            </div>
+            <div class="foot-links">
+                <a href="https://wa.me/201106682232" target="_blank" rel="noreferrer">واتساب</a>
+                <a href="tel:+201106682232" dir="ltr">+20 110 668 2232</a>
+            </div>
+        </div>
+        <p class="foot-note">الأسعار المعروضة «تبدأ من» وبتتغير، وبتتأكد مع المستشار قبل الحجز. الصفحة للعرض بس، مفيش حجز ولا دفع منها.</p>
     </footer>
 </div>
 </div>
@@ -91,6 +116,6 @@
     </form>
 </div>
 
-<script src="./app.js?v=28"></script>
+<script src="./app.js?v=29"></script>
 </body>
 </html>
