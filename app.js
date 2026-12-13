@@ -1517,7 +1517,7 @@
 
     function loadKB() {
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', './kb/fahmy_kb.json?v=5', true);
+        xhr.open('GET', './kb/fahmy_kb.json?v=6', true);
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== 4) return;
             if (xhr.status >= 200 && xhr.status < 300) {
@@ -1682,6 +1682,11 @@
             var kbFirst = kbAnswer(q);
             if (kbFirst) return kbFirst;
             return 'سعر المتر بيختلف من منطقة للتانية. قولي المنطقة: ' + esc(ourRegionsLine()) + '؟';
+        }
+        // تقدير سعر شقة بمساحة (مش بحث وحدات)
+        if (/\d{2,4}\s*(?:متر|م2|م²)/.test(t) && /(تعمل|سعرها|بتعمل|تكلف|تمن)/.test(t) && !/(عندكم|متاح|متوفر|موجود|عايز|عاوز)/.test(t)) {
+            var estAns = kbAnswer(q);
+            if (estAns) return estAns;
         }
         // تحية قصيرة: رد مختصر من غير تعريف ولا استجواب
         if (/^(ازيك|إزيك|ازايك|اخبارك|أخبارك|عامل ايه|ايه الاخبار|اهلا|أهلا|هاي|هلا|مرحبا|السلام عليكم|صباح الخير|مساء الخير|صباح النور|مساء النور|تمام|ازيك يا فهمي)/.test(t) && qTokens.length <= 5) {
