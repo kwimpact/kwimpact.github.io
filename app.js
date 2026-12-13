@@ -81,6 +81,9 @@
         return out;
     }
 
+    // الوحدات المعروضة على الصفحة = المختارة بعد التنقية
+    function pool() { return CURATED.length ? CURATED : visibleUnits(); }
+
     var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
     function fmtDate(v) {
         var m = String(v || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -184,48 +187,51 @@
 
     function ppm(u) { return (u.price != null && u.area) ? u.price / u.area : null; }
 
+    // ===== تنقية الوحدات: أقوى العروض المتاحة بس =====
+    // سعر المتر أقل من متوسط مشروع نفسه بـ6% على الأقل، مساحة 90-250 م²،
+    // سعر إجمالي لحد 18 مليون، وأفضل 3 وحدات من كل مشروع (الاستلام الفوري أولوية).
+    var MIN_DISC = 0.06, MIN_AREA = 90, MAX_AREA = 250, MAX_PRICE = 18000000, PER_PROJECT = 3;
+
+    function median(arr) {
+        var a = arr.slice(), n = a.length;
+        if (!n) return null;
+        a.sort(function (x, y) { return x - y; });
+        return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2;
+    }
+
     function curate() {
-        var i, j, byProject = {}, avg = {}, list = [], vis = visibleUnits();
+        var vis = visibleUnits(), byProject = {}, med = {}, out = [], i, j, k;
         for (i = 0; i < vis.length; i++) {
-            var k = vis[i].project;
+            k = vis[i].project;
             if (!byProject[k]) byProject[k] = [];
             byProject[k].push(vis[i]);
         }
         for (k in byProject) {
             if (!byProject.hasOwnProperty(k)) continue;
-            var arr = byProject[k], sum = 0, n = 0;
-            for (j = 0; j < arr.length; j++) { var v = ppm(arr[j]); if (v) { sum += v; n++; } }
-            avg[k] = n ? sum / n : null;
+            var ppp = [];
+            for (j = 0; j < byProject[k].length; j++) { var v = ppm(byProject[k][j]); if (v) ppp.push(v); }
+            med[k] = median(ppp);
         }
-        for (i = 0; i < vis.length; i++) {
-            var u = vis[i], score = 0, why = [];
-            var status = (u.deliveryStatus || '') + ' ' + (u.delivery || '');
-            if (status.indexOf('فوري') >= 0) { score += 40; why.push('استلام فوري'); }
-            var p = ppm(u), a = avg[u.project];
-            if (p && a) {
-                if (p < a * 0.67) { score += 30; why.push('سعر المتر في أقل ثلث للمشروع'); }
-                else if (p < a) { score += 20; why.push('سعر المتر أقل من متوسط المشروع'); }
+        for (k in byProject) {
+            if (!byProject.hasOwnProperty(k)) continue;
+            var rows = byProject[k], m = med[k], cand = [];
+            if (!m) continue;
+            for (j = 0; j < rows.length; j++) {
+                var u = rows[j], p = ppm(u);
+                if (!p || u.price == null) continue;
+                if (!u.area || u.area < MIN_AREA || u.area > MAX_AREA) continue;
+                if (u.price > MAX_PRICE) continue;
+                var disc = (m - p) / m;
+                if (disc < MIN_DISC) continue;
+                u.disc = disc;
+                u.value = disc + ((u.deliveryStatus || '').indexOf('فوري') >= 0 ? 0.10 : 0);
+                u.score = Math.round(u.value * 1000);
+                u.why = ['سعر المتر أقل ' + Math.round(disc * 100) + '% من متوسط المشروع'];
+                cand.push(u);
             }
-            if (byProject[u.project].length >= 15) { score += 10; why.push('مشروع عليه وحدات كتير متاحة'); }
-            if (u.area && u.area >= 90 && u.area <= 180) { score += 20; why.push('مساحة مطلوبة (' + nf(u.area) + ' م²)'); }
-            u.score = score;
-            u.why = why;
-            list.push(u);
-        }
-        list.sort(function (x, y) { return y.score - x.score || (x.price || 0) - (y.price || 0); });
-        var fawri = [], qarib = [], perProject = {}, out = [];
-        for (i = 0; i < list.length; i++) {
-            if ((list[i].deliveryStatus || '').indexOf('فوري') >= 0) fawri.push(list[i]);
-            else qarib.push(list[i]);
-        }
-        out = out.concat(fawri);
-        var added = 0;
-        for (i = 0; i < qarib.length && added < 150; i++) {
-            var c2 = perProject[qarib[i].project] || 0;
-            if (c2 >= 3) continue;
-            perProject[qarib[i].project] = c2 + 1;
-            out.push(qarib[i]);
-            added++;
+            if (!cand.length) continue;
+            cand.sort(function (a, b) { return b.value - a.value || (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price); });
+            for (j = 0; j < cand.length && j < PER_PROJECT; j++) out.push(cand[j]);
         }
         CURATED = out;
     }
@@ -254,7 +260,7 @@
     }
 
     function filtered() {
-        var list = filterUnits(CURATED.length ? CURATED : UNITS);
+        var list = filterUnits(pool());
         list.sort(function (a, b) {
             if (state.sort === 'pa') return (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price);
             if (state.sort === 'pd') return (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price);
@@ -265,8 +271,8 @@
     }
 
     function countBy(fn) {
-        var map = {}, i, k;
-        for (i = 0; i < UNITS.length; i++) { k = fn(UNITS[i]); map[k] = (map[k] || 0) + 1; }
+        var map = {}, i, k, src = pool();
+        for (i = 0; i < src.length; i++) { k = fn(src[i]); map[k] = (map[k] || 0) + 1; }
         return map;
     }
 
@@ -322,7 +328,7 @@
     }
 
     function regionCounts() {
-        var vis = visibleUnits(), map = {}, names = [], i;
+        var vis = pool(), map = {}, names = [], i;
         for (i = 0; i < vis.length; i++) {
             var lab = regionLabel(vis[i].region);
             map[lab] = (map[lab] || 0) + 1;
@@ -348,7 +354,7 @@
     }
 
     function renderHero() {
-        var vis = visibleUnits();
+        var vis = pool();
         var regions = {}, projects = {}, i3;
         for (i3 = 0; i3 < vis.length; i3++) {
             var rl = regionLabel(vis[i3].region);
@@ -414,7 +420,7 @@
 
     function renderRail() {
         var seen = {}, names = [], i;
-        var vis = visibleUnits();
+        var vis = pool();
         for (i = 0; i < vis.length; i++) { if (!seen[vis[i].project]) { seen[vis[i].project] = 1; names.push(vis[i].project); } }
         var html = '';
         for (i = 0; i < names.length; i++) {
@@ -546,7 +552,7 @@
     }
 
     function renderGrid(keepLimit) {
-        var cur = filtered(), all = filterUnits(visibleUnits()), byName = {}, i;
+        var cur = filtered(), all = filterUnits(pool()), byName = {}, i;
         for (i = 0; i < all.length; i++) {
             if (!byName[all[i].project]) byName[all[i].project] = [];
             byName[all[i].project].push(all[i]);
@@ -605,7 +611,7 @@
     }
 
     function showProject(name) {
-        var all = filterUnits(visibleUnits()), mine = [], i, key, seen = {}, uniq = [];
+        var all = filterUnits(pool()), mine = [], i, key, seen = {}, uniq = [];
         for (i = 0; i < all.length; i++) if (all[i].project === name) mine.push(all[i]);
         if (!mine.length) return;
         mine.sort(function (a, b) { return (b.score || 0) - (a.score || 0) || (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price); });
@@ -960,9 +966,9 @@
     var chatStarted = false;
 
     function chatContext() {
-        var pool = CURATED.length ? CURATED : visibleUnits(), lines = [], i;
-        for (i = 0; i < pool.length && i < 60; i++) {
-            var u = pool[i];
+        var unitPool = pool(), lines = [], i;
+        for (i = 0; i < unitPool.length && i < 60; i++) {
+            var u = unitPool[i];
             lines.push(u.code + ' | ' + u.project + ' | ' + u.region + ' | ' + (u.area ? nf(u.area) + 'م' : '؟') + ' | ' + (u.price != null ? nf(u.price) : '؟') + ' | ' + (u.deliveryStatus || u.delivery || ''));
         }
         return lines.join('\n');
@@ -1168,23 +1174,23 @@
     }
 
     function chatAnswer(q) {
-        var t = looseNorm(q), qTokens = tokensOf(q), pool = visibleUnits(), hits = [], i;
-        if (!pool.length) return 'لسه بحمّل الوحدات، جرّب بعد ثانية.';
+        var t = looseNorm(q), qTokens = tokensOf(q), unitPool = pool(), hits = [], i;
+        if (!unitPool.length) return 'لسه بحمّل الوحدات، جرّب بعد ثانية.';
 
         var wantFawri = t.indexOf('فور') >= 0 || fuzzyHas(qTokens, 'فوري') || t.indexOf('جاهز') >= 0;
         var wantQarib = !wantFawri && (t.indexOf('قريب') >= 0 || fuzzyHas(qTokens, 'قريب') || t.indexOf('مستقبل') >= 0);
 
         var regionHit = null, regions = {}, k, alias = aliasRegion(qTokens, t);
-        for (i = 0; i < pool.length; i++) regions[pool[i].region] = 1;
+        for (i = 0; i < unitPool.length; i++) regions[unitPool[i].region] = 1;
         for (k in regions) {
             if (!regions.hasOwnProperty(k)) continue;
             if (alias && looseNorm(k).indexOf(looseNorm(alias)) >= 0) { regionHit = k; break; }
             if (t.indexOf(looseNorm(k)) >= 0 || fuzzyHas(qTokens, k)) { regionHit = k; break; }
         }
         var projectHit = null;
-        for (i = 0; i < pool.length; i++) {
-            var pn = looseNorm(pool[i].project);
-            if (pn.length > 3 && (t.indexOf(pn) >= 0 || fuzzyHas(qTokens, pool[i].project))) { projectHit = pool[i].project; break; }
+        for (i = 0; i < unitPool.length; i++) {
+            var pn = looseNorm(unitPool[i].project);
+            if (pn.length > 3 && (t.indexOf(pn) >= 0 || fuzzyHas(qTokens, unitPool[i].project))) { projectHit = unitPool[i].project; break; }
         }
         var nums = String(toEn(q)).match(/\d{2,4}/g) || [];
         var wantArea = null, wantPrice = null;
@@ -1198,8 +1204,8 @@
             if (m) wantPrice = parseFloat(m[1].replace(',', '.')) * 1000000;
         }
 
-        for (i = 0; i < pool.length; i++) {
-            var u = pool[i];
+        for (i = 0; i < unitPool.length; i++) {
+            var u = unitPool[i];
             if (regionHit && u.region !== regionHit) continue;
             if (projectHit && u.project !== projectHit) continue;
             if (wantFawri && (u.deliveryStatus || '').indexOf('فوري') < 0) continue;
