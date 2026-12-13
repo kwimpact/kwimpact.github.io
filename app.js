@@ -706,7 +706,7 @@
             if (xhr.status >= 200 && xhr.status < 300) {
                 try {
                     var d = JSON.parse(xhr.responseText);
-                    if (d && d.ok && d.reply) { done(d.reply); return; }
+                    if (d && d.ok && d.reply) { done(esc(d.reply).replace(/\n/g, '<br>')); return; }
                 } catch (e) { }
             }
             done(null);
