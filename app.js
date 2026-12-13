@@ -722,24 +722,90 @@
         body.scrollTop = body.scrollHeight;
     }
 
+
+    // ===== فهم العامية والأخطاء الإملائية =====
+    function lev(a, b) {
+        var m = a.length, n = b.length, i, j, prev = [], cur = [];
+        if (!m) return n;
+        if (!n) return m;
+        for (j = 0; j <= n; j++) prev[j] = j;
+        for (i = 1; i <= m; i++) {
+            cur[0] = i;
+            for (j = 1; j <= n; j++) {
+                cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1));
+            }
+            prev = cur.slice();
+        }
+        return prev[n];
+    }
+
+    function looseNorm(v) {
+        return norm(v).replace(/[\u0640]/g, '').replace(/[^\u0621-\u064a0-9\s]/g, ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    }
+
+    function tokensOf(v) {
+        var t = looseNorm(v).split(' '), out = [], i;
+        for (i = 0; i < t.length; i++) if (t[i] && t[i].length > 1) out.push(t[i]);
+        return out;
+    }
+
+    function fuzzyHas(queryTokens, phrase) {
+        var words = tokensOf(phrase), i, j;
+        if (!words.length) return false;
+        var hit = 0;
+        for (i = 0; i < words.length; i++) {
+            var w = words[i], found = false;
+            if (w.length < 4) continue;
+            for (j = 0; j < queryTokens.length; j++) {
+                var q = queryTokens[j];
+                if (q === w || (q.length >= 4 && lev(q, w) <= 1)) { found = true; break; }
+            }
+            if (found) hit++;
+        }
+        return hit > 0 && hit >= Math.ceil(words.length / 2);
+    }
+
+    var ALIASES = [
+        { keys: ['العاصمة', 'الادارية', 'الاداريه', 'العاصمه', 'الجديدة', 'نيو كابيتال', 'capital'], region: 'العاصمة الإدارية الجديدة' },
+        { keys: ['التجمع', 'القاهرة الجديدة', 'القاهره الجديده', 'الخامس', 'جولدن سكوير'], region: 'القاهرة الجديدة' },
+        { keys: ['العلمين', 'العالمين', 'العلميين'], region: 'العلمين' },
+        { keys: ['الساحل', 'الشمالي', 'راس الحكمة', 'رأس الحكمة', 'سيدي حنيش', 'سيدى حنيش', 'الضبعة'], region: 'الساحل' },
+        { keys: ['زايد', 'الشيخ زايد', 'شيخ زايد'], region: 'الشيخ زايد' },
+        { keys: ['اكتوبر', 'أكتوبر', '٦ اكتوبر'], region: 'اكتوبر' },
+        { keys: ['السخنة', 'السخنه', 'عين السخنة'], region: 'السخنة' },
+        { keys: ['المستقبل', 'مدينة المستقبل'], region: 'مدينة المستقبل' }
+    ];
+
+    function aliasRegion(queryTokens, qLoose) {
+        var i, j;
+        for (i = 0; i < ALIASES.length; i++) {
+            for (j = 0; j < ALIASES[i].keys.length; j++) {
+                var k = looseNorm(ALIASES[i].keys[j]);
+                if (!k) continue;
+                if (qLoose.indexOf(k) >= 0 || fuzzyHas(queryTokens, ALIASES[i].keys[j])) return ALIASES[i].region;
+            }
+        }
+        return null;
+    }
+
     function chatAnswer(q) {
-        var t = norm(q), pool = visibleUnits(), hits = [], i;
+        var t = looseNorm(q), qTokens = tokensOf(q), pool = visibleUnits(), hits = [], i;
         if (!pool.length) return 'لسه بحمّل الوحدات، جرّب بعد ثانية.';
 
-        var wantFawri = t.indexOf('فور') >= 0;
-        var wantQarib = t.indexOf('قريب') >= 0;
+        var wantFawri = t.indexOf('فور') >= 0 || fuzzyHas(qTokens, 'فوري') || t.indexOf('جاهز') >= 0;
+        var wantQarib = !wantFawri && (t.indexOf('قريب') >= 0 || fuzzyHas(qTokens, 'قريب') || t.indexOf('مستقبل') >= 0);
 
-        var regionHit = null, regions = {}, k;
+        var regionHit = null, regions = {}, k, alias = aliasRegion(qTokens, t);
         for (i = 0; i < pool.length; i++) regions[pool[i].region] = 1;
         for (k in regions) {
             if (!regions.hasOwnProperty(k)) continue;
-            var rn = norm(k);
-            if (t.indexOf(rn) >= 0 || (rn.indexOf(' ') > 0 && t.indexOf(rn.split(' ')[0]) >= 0)) { regionHit = k; break; }
+            if (alias && looseNorm(k).indexOf(looseNorm(alias)) >= 0) { regionHit = k; break; }
+            if (t.indexOf(looseNorm(k)) >= 0 || fuzzyHas(qTokens, k)) { regionHit = k; break; }
         }
         var projectHit = null;
         for (i = 0; i < pool.length; i++) {
-            var pn = norm(pool[i].project);
-            if (pn.length > 3 && t.indexOf(pn) >= 0) { projectHit = pool[i].project; break; }
+            var pn = looseNorm(pool[i].project);
+            if (pn.length > 3 && (t.indexOf(pn) >= 0 || fuzzyHas(qTokens, pool[i].project))) { projectHit = pool[i].project; break; }
         }
         var nums = String(toEn(q)).match(/\d{2,4}/g) || [];
         var wantArea = null, wantPrice = null;
