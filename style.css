@@ -454,3 +454,20 @@ body { background: #faf8f6; }
 .card-media .gal-note { margin: 5px 10px 0; }
 
 .more-wrap { display: flex; justify-content: center; padding: 14px 0 4px; }
+
+/* ===== فلاتر مضغوطة + قايمة مناطق ===== */
+.region-sheet { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px; margin: 8px 0 4px; position: relative; z-index: 2; }
+.region-sheet input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-family: inherit; font-size: 13px; margin-bottom: 8px; }
+.region-list { max-height: 240px; overflow-y: auto; }
+.region-item { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; background: none; border: 0; border-bottom: 1px solid #f3ece5; padding: 9px 4px; font-family: inherit; font-size: 13px; color: var(--ink); text-align: right; }
+.region-item:last-child { border-bottom: 0; }
+.region-item b { color: var(--ink3); font-size: 12px; }
+.region-item.is-on { color: var(--red); font-weight: 700; }
+.chip-more { background: transparent; color: #fff; border-color: rgb(255 255 255 / 0.5); }
+.filter-row { display: flex; gap: 8px; align-items: center; padding: 0 0 10px; }
+.filter-btn { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; font-family: inherit; font-size: 14px; font-weight: 700; color: var(--ink); }
+.filter-count { color: var(--red); }
+.filter-sheet { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+.filter-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; }
+.filter-done { background: var(--red); color: #fff; border: 0; border-radius: 10px; padding: 7px 16px; font-family: inherit; font-size: 13px; font-weight: 700; }
+.filter-sheet .filterbar { padding: 0; }

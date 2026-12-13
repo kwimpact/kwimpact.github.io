@@ -205,14 +205,32 @@
         var projectCount = 0, k;
         for (k in projects) if (projects.hasOwnProperty(k)) projectCount++;
 
-        var chips = '<button type="button" class="chip' + (state.city === 'all' ? ' chip-on' : '') + '" data-city="all">كل المناطق <b>' + UNITS.length + '</b></button>';
         var regionNames = [];
         for (k in regions) if (regions.hasOwnProperty(k)) regionNames.push(k);
         regionNames.sort(function (a, b) { return regions[b] - regions[a]; });
-        for (var i = 0; i < regionNames.length; i++) {
-            chips += '<button type="button" class="chip' + (state.city === regionNames[i] ? ' chip-on' : '') + '" data-city="' + esc(regionNames[i]) + '">' + esc(regionNames[i]) + ' <b>' + regions[regionNames[i]] + '</b></button>';
+
+        var chips = '';
+        var selected = state.city;
+        var picked = null, i2;
+        for (i2 = 0; i2 < regionNames.length; i2++) if (regionNames[i2] === selected) picked = selected;
+        if (!picked) {
+            chips += '<button type="button" class="chip chip-on" data-city="all">كل المناطق <b>' + UNITS.length + '</b></button>';
+        } else {
+            chips += '<button type="button" class="chip" data-city="all">كل المناطق</button>';
+            chips += '<button type="button" class="chip chip-on" data-city="' + esc(picked) + '">' + esc(picked) + ' <b>' + regions[picked] + '</b></button>';
         }
+        for (i2 = 0; i2 < regionNames.length && i2 < 4; i2++) {
+            if (regionNames[i2] === picked) continue;
+            chips += '<button type="button" class="chip" data-city="' + esc(regionNames[i2]) + '">' + esc(regionNames[i2]) + ' <b>' + regions[regionNames[i2]] + '</b></button>';
+        }
+        chips += '<button type="button" class="chip chip-more" id="moreRegions">كل المناطق (' + regionNames.length + ') ▾</button>';
         document.getElementById('chips').innerHTML = chips;
+
+        var listHtml = '';
+        for (i2 = 0; i2 < regionNames.length; i2++) {
+            listHtml += '<button type="button" class="region-item' + (regionNames[i2] === selected ? ' is-on' : '') + '" data-city="' + esc(regionNames[i2]) + '"><span>' + esc(regionNames[i2]) + '</span><b>' + regions[regionNames[i2]] + '</b></button>';
+        }
+        document.getElementById('regionList').innerHTML = listHtml;
 
         var latest = '';
         for (var u = 0; u < UNITS.length; u++) if (UNITS[u].updated > latest) latest = UNITS[u].updated;
@@ -293,13 +311,19 @@
                 { value: 'ad', label: 'الأكبر مساحة' }
             ], state.sort);
         document.getElementById('filters').innerHTML = html;
+        var active = 0;
+        for (var key2 in state) {
+            if (!state.hasOwnProperty(key2) || key2 === 'limit' || key2 === 'search' || key2 === 'sort') continue;
+            if (state[key2] && state[key2] !== 'all') active++;
+        }
+        var fc = document.getElementById('filterCount');
+        if (fc) fc.innerHTML = active ? '(' + active + ')' : '';
     }
 
     function cardHtml(u) {
         return '<article class="card" data-code="' + esc(u.code) + '">' +
                 '<div class="card-media">' + galleryHtml(photosOf(u.project), u.project, false) + '</div>' +
                 '<div class="card-body"><div class="card-head"><h3>' + esc(u.project) + '</h3><span class="code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
-                '<p class="card-dev">' + esc(u.developer ? u.developer + ' · ' + u.region : u.region) + '</p>' +
                 '<div class="card-price"><span><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong></span>' +
                 '<span class="area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
                 '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-open="' + esc(u.code) + '">التفاصيل</button>' +
@@ -379,6 +403,43 @@
         if (rm) rm.onclick = function (e) { if (e.target === rm) closeReel(); };
 
         document.getElementById('q').oninput = function () { state.search = this.value; renderGrid(); };
+
+        document.getElementById('chips').addEventListener('click', function (e) {
+            if (e.target && e.target.id === 'moreRegions') {
+                var sh = document.getElementById('regionSheet');
+                sh.style.display = (sh.style.display === 'none' || !sh.style.display) ? 'block' : 'none';
+            }
+        }, true);
+
+        var rs = document.getElementById('regionSearch');
+        if (rs) rs.oninput = function () {
+            var needle = norm(this.value), items = document.querySelectorAll('#regionList .region-item'), i;
+            for (i = 0; i < items.length; i++) {
+                items[i].style.display = (!needle || norm(items[i].innerText).indexOf(needle) >= 0) ? 'flex' : 'none';
+            }
+        };
+        var rl = document.getElementById('regionList');
+        if (rl) rl.onclick = function (e) {
+            var t = e.target;
+            while (t && t !== this && !t.getAttribute('data-city')) t = t.parentNode;
+            if (!t || t === this) return;
+            state.city = t.getAttribute('data-city');
+            document.getElementById('regionSheet').style.display = 'none';
+            renderHero(); renderGrid();
+            document.getElementById('unitsSec').scrollIntoView(true);
+        };
+
+        var of = document.getElementById('openFilters');
+        if (of) of.onclick = function () {
+            var fs = document.getElementById('filterSheet');
+            fs.style.display = 'block';
+            document.body.classList.add('sheet-open');
+        };
+        var cf = document.getElementById('closeFilters');
+        if (cf) cf.onclick = function () {
+            document.getElementById('filterSheet').style.display = 'none';
+            document.body.classList.remove('sheet-open');
+        };
         document.getElementById('chips').onclick = function (e) {
             var t = e.target;
             while (t && t !== this && !t.getAttribute('data-city')) t = t.parentNode;

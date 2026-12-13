@@ -6,7 +6,7 @@
 <title>kw IMPACT Investments — وحدات جاهزة للاستلام</title>
 <meta name="description" content="وحدات سكنية جاهزة للاستلام في العاصمة الإدارية والقاهرة الجديدة والعلمين والساحل الشمالي، بأسعار «تبدأ من» وكود لكل وحدة." />
 <link rel="icon" href="data:," />
-<link rel="stylesheet" href="./style.css?v=7" />
+<link rel="stylesheet" href="./style.css?v=8" />
 </head>
 <body>
 <div id="mainWrap">
@@ -23,6 +23,10 @@
             <input id="q" type="search" placeholder="ابحث بكود الوحدة أو المشروع" aria-label="ابحث بكود الوحدة أو المشروع" />
         </div>
         <div class="chips" id="chips"></div>
+        <div class="region-sheet" id="regionSheet" style="display:none">
+            <input id="regionSearch" type="search" placeholder="دوّر على منطقة" aria-label="دوّر على منطقة" />
+            <div class="region-list" id="regionList"></div>
+        </div>
         <a class="hero-cta" id="heroWa" href="#" target="_blank" rel="noreferrer">
             <img src="./fahmy.jpg" alt="" />
             <span>كلّم فهمي على واتساب</span>
@@ -37,7 +41,13 @@
 
     <section class="sec" id="unitsSec">
         <div class="sec-head"><h2>الوحدات</h2><span id="unitCount"></span></div>
-        <div class="filterbar" id="filters"></div>
+        <div class="filter-row">
+            <button type="button" class="filter-btn" id="openFilters">فلاتر <span class="filter-count" id="filterCount"></span></button>
+        </div>
+        <div class="filter-sheet" id="filterSheet" style="display:none">
+            <div class="filter-sheet-head"><b>فلاتر</b><button type="button" class="filter-done" id="closeFilters">تم</button></div>
+            <div class="filterbar" id="filters"></div>
+        </div>
         <div class="grid" id="grid"></div>
         <div class="empty" id="empty" style="display:none"><p>مفيش وحدات مطابقة للفلتر ده.</p><button type="button" class="chip" id="resetEmpty">شيل الفلاتر</button></div>
     </section>
@@ -69,6 +79,6 @@
     <img src="./fahmy.jpg" alt="" /><span>كلّم فهمي</span>
 </a>
 
-<script src="./app.js?v=7"></script>
+<script src="./app.js?v=8"></script>
 </body>
 </html>
