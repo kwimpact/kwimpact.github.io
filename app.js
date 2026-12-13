@@ -172,15 +172,60 @@
         return html;
     }
 
+
+    // ===== اختيار الوحدات المميزة =====
+    var CURATED = [];
+
+    function ppm(u) { return (u.price != null && u.area) ? u.price / u.area : null; }
+
+    function curate() {
+        var i, j, byProject = {}, avg = {}, list = [], vis = visibleUnits();
+        for (i = 0; i < vis.length; i++) {
+            var k = vis[i].project;
+            if (!byProject[k]) byProject[k] = [];
+            byProject[k].push(vis[i]);
+        }
+        for (k in byProject) {
+            if (!byProject.hasOwnProperty(k)) continue;
+            var arr = byProject[k], sum = 0, n = 0;
+            for (j = 0; j < arr.length; j++) { var v = ppm(arr[j]); if (v) { sum += v; n++; } }
+            avg[k] = n ? sum / n : null;
+        }
+        for (i = 0; i < vis.length; i++) {
+            var u = vis[i], score = 0, why = [];
+            var status = (u.deliveryStatus || '') + ' ' + (u.delivery || '');
+            if (status.indexOf('فوري') >= 0) { score += 40; why.push('استلام فوري'); }
+            var p = ppm(u), a = avg[u.project];
+            if (p && a) {
+                if (p < a * 0.67) { score += 30; why.push('سعر المتر في أقل ثلث للمشروع'); }
+                else if (p < a) { score += 20; why.push('سعر المتر أقل من متوسط المشروع'); }
+            }
+            if (byProject[u.project].length >= 15) { score += 10; why.push('مشروع عليه وحدات كتير متاحة'); }
+            if (u.area && u.area >= 90 && u.area <= 180) { score += 20; why.push('مساحة مطلوبة (' + nf(u.area) + ' م²)'); }
+            u.score = score;
+            u.why = why;
+            list.push(u);
+        }
+        list.sort(function (x, y) { return y.score - x.score || (x.price || 0) - (y.price || 0); });
+        var perProject = {}, out = [];
+        for (i = 0; i < list.length && out.length < 90; i++) {
+            var c2 = perProject[list[i].project] || 0;
+            if (c2 >= 3) continue;
+            perProject[list[i].project] = c2 + 1;
+            out.push(list[i]);
+        }
+        CURATED = out;
+    }
+
     function filtered() {
         var pb = null, ab = null, i;
         for (i = 0; i < PRICE_BUCKETS.length; i++) if (PRICE_BUCKETS[i].value === state.price) pb = PRICE_BUCKETS[i];
         for (i = 0; i < AREA_BUCKETS.length; i++) if (AREA_BUCKETS[i].value === state.area) ab = AREA_BUCKETS[i];
         var needle = norm(state.search);
         var list = [];
-        for (i = 0; i < UNITS.length; i++) {
-            var u = UNITS[i];
-            if (!hasPhotos(u.project)) continue;
+        var pool = CURATED.length ? CURATED : UNITS;
+        for (i = 0; i < pool.length; i++) {
+            var u = pool[i];
             if (state.city !== 'all' && u.region !== state.city) continue;
             if (state.project !== 'all' && u.project !== state.project) continue;
             if (state.type !== 'all' && u.type !== state.type) continue;
@@ -503,6 +548,7 @@
                 try {
                     UNITS = mapRows(parseCsv(xhr.responseText));
                     if (!UNITS.length) { showError('مفيش وحدات في الشيت دلوقتي.'); return; }
+                    curate();
                     renderHero(); renderRail(); renderFilters(); renderGrid();
                     deepLink();
                 } catch (err) { showError('مقدرناش نقرا بيانات الوحدات. جرّب تحدّث الصفحة.'); }
@@ -525,6 +571,7 @@
                 try {
                     UNITS = mapRows(parseCsv(xhr.responseText));
                     if (!UNITS.length) { showError('مفيش وحدات في الشيت دلوقتي.'); return; }
+                    curate();
                     renderHero(); renderRail(); renderFilters(); renderGrid();
                     deepLink();
                 } catch (err) { showError('مقدرناش نقرا بيانات الوحدات. جرّب تحدّث الصفحة.'); }
