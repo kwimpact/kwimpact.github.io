@@ -301,8 +301,11 @@
         var latest = '';
         for (var u = 0; u < UNITS.length; u++) if (UNITS[u].updated > latest) latest = UNITS[u].updated;
         var readyEl = document.getElementById('heroReady');
-        var st = countBy(function (u) { return u.deliveryStatus || ''; });
-        var readyCount = 0, soonCount = 0, otherCount = 0, key;
+        var st = {}, readyCount = 0, soonCount = 0, otherCount = 0, key, pool2 = CURATED.length ? CURATED : vis, i4;
+        for (i4 = 0; i4 < pool2.length; i4++) {
+            var sk = pool2[i4].deliveryStatus || '';
+            st[sk] = (st[sk] || 0) + 1;
+        }
         for (key in st) if (st.hasOwnProperty(key)) {
             if (key.indexOf('فوري') >= 0) readyCount += st[key];
             else if (key) soonCount += st[key];
