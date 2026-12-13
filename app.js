@@ -558,9 +558,8 @@
             '<div class="card-body">' +
             '<div class="card-head"><h3>' + esc(p.name) + '</h3><span class="card-region">' + esc(p.region || '') + '</span></div>' +
             '<div class="card-price"><span><span class="from">يبدأ من</span><strong>' + money(p.minPrice) + '</strong></span></div>' +
-            '<div class="card-meta"><span>' + areaRange(p) + '</span><span class="dot-sep">·</span><span>' + p.count + ' وحدة متاحة</span>' + (projYield(p) ? '<span class="dot-sep">·</span><span class="card-yield">عائد تقديري ≈ ' + projYield(p).toFixed(1) + '%</span>' : '') + '</div>' +
-            '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-project-open="' + esc(p.name) + '">وحدات المشروع</button>' +
-            '<a class="btn btn-primary btn-compact" href="' + projectWa(p.name) + '" target="_blank" rel="noreferrer">واتساب</a></div>' +
+            '<div class="card-meta"><span>' + areaRange(p) + '</span><span class="dot-sep">·</span><span>' + p.count + ' وحدة متاحة</span></div>' +
+            '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-project-open="' + esc(p.name) + '">وحدات المشروع</button></div>' +
             '</div></article>';
     }
 
@@ -1076,7 +1075,7 @@
 
     function showError(msg) {
         document.getElementById('stats').innerHTML = '<span>' + esc(msg) + '</span>';
-        document.getElementById('grid').innerHTML = '<div class="empty"><p>' + esc(msg) + '</p><a class="chip" href="https://wa.me/' + WA_NUMBER + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>';
+        document.getElementById('grid').innerHTML = '<div class="empty"><p>' + esc(msg) + '</p></div>';
     }
 
     function load() {
@@ -1116,10 +1115,10 @@
                     deepLink();
                 } catch (err) { showError('مقدرناش نقرا بيانات الوحدات. جرّب تحدّث الصفحة.'); }
             } else {
-                showError('البيانات مش راجعة دلوقتي. جرّب تحدّث الصفحة أو كلّم فهمي على واتساب.');
+                showError('البيانات مش راجعة دلوقتي. جرّب تحدّث الصفحة.');
             }
         };
-        xhr.onerror = function () { showError('البيانات مش راجعة دلوقتي. جرّب تحدّث الصفحة أو كلّم فهمي على واتساب.'); };
+        xhr.onerror = function () { showError('البيانات مش راجعة دلوقتي. جرّب تحدّث الصفحة.'); };
         xhr.send(null);
     }
 
