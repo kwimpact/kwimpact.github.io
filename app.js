@@ -606,12 +606,208 @@
         if (mb) mb.onclick = function () { state.limit = (state.limit || PROJECT_PAGE) + PROJECT_PAGE; renderGrid(true); };
     }
 
+    // ===== شير الوحدة والمقارنة =====
+    var CMP = [];
+    var CMP_MAX = 3;
+    var cmpFrom = 'main';
+    var toastTimer = null;
+
+    function toast(msg) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.innerHTML = msg;
+        el.className = 'toast toast-on';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.className = 'toast'; }, 2800);
+    }
+
+    function unitUrl(code) {
+        var loc = window.location;
+        return loc.protocol + '//' + loc.host + loc.pathname + '?unit=' + encodeURIComponent(code);
+    }
+
+    function findUnit(code) {
+        for (var i = 0; i < UNITS.length; i++) if (UNITS[i].code === code) return UNITS[i];
+        return null;
+    }
+
+    function copyText(txt) {
+        var ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ta.setSelectionRange(0, txt.length); } catch (e1) {}
+        try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+    }
+
+    function linkToast(url) {
+        var el = document.getElementById('toast');
+        if (!el) return;
+        el.innerHTML = 'لينك الوحدة جاهز — اضغط عليه وانسخه:<br><input class="toast-link" readonly value="' + esc(url) + '" />';
+        el.className = 'toast toast-on toast-tap';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.className = 'toast'; }, 12000);
+        var inp = el.querySelector('.toast-link');
+        if (inp) {
+            inp.onclick = function () { try { this.select(); } catch (e) {} };
+            try { inp.select(); } catch (e2) {}
+        }
+    }
+
+    function shareUnit(code) {
+        var u = findUnit(code);
+        if (!u) return;
+        var url = unitUrl(code);
+        var title = (u.project || '') + ' — ' + code;
+        if (navigator.share) {
+            var pr = null;
+            try { pr = navigator.share({ title: title, text: title, url: url }); } catch (e3) { pr = null; }
+            if (pr) {
+                if (pr['catch']) pr['catch'](function () {});
+                return;
+            }
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () {
+                toast('اتنسخ لينك الوحدة — ابعته لأي حد');
+            }, function () {
+                if (copyText(url)) toast('اتنسخ لينك الوحدة — ابعته لأي حد');
+                else linkToast(url);
+            });
+            return;
+        }
+        if (copyText(url)) toast('اتنسخ لينك الوحدة — ابعته لأي حد');
+        else linkToast(url);
+    }
+
+    function inCmp(code) {
+        for (var i = 0; i < CMP.length; i++) if (CMP[i] === code) return true;
+        return false;
+    }
+
+    function cmpToggle(code) {
+        var i;
+        for (i = 0; i < CMP.length; i++) {
+            if (CMP[i] === code) {
+                CMP.splice(i, 1);
+                syncCmp();
+                return;
+            }
+        }
+        if (CMP.length >= CMP_MAX) {
+            toast('المقارنة بتاخد ' + CMP_MAX + ' وحدات بالكتير — امسح وحدة الأول');
+            return;
+        }
+        CMP.push(code);
+        syncCmp();
+    }
+
+    function syncCmp() {
+        var btns = document.querySelectorAll('[data-cmp]'), i, on;
+        for (i = 0; i < btns.length; i++) {
+            on = inCmp(btns[i].getAttribute('data-cmp'));
+            btns[i].className = 'btn btn-compact ' + (on ? 'btn-primary' : 'btn-secondary');
+            btns[i].innerHTML = on ? 'اتضافت ✓' : 'قارن';
+        }
+        var bar = document.getElementById('cmpBar');
+        if (!bar) return;
+        if (!CMP.length) {
+            bar.style.display = 'none';
+            return;
+        }
+        bar.style.display = 'flex';
+        var num = document.getElementById('cmpNum');
+        if (num) num.innerHTML = CMP.length;
+    }
+
+    function cmpValue(u, key) {
+        if (key === 'project') return u.project ? esc(u.project) : '';
+        if (key === 'region') return regionLabel(u.region) ? esc(regionLabel(u.region)) : '';
+        if (key === 'area') return u.area ? nf(u.area) + ' م²' : '';
+        if (key === 'price') return u.price != null ? money(u.price) : '';
+        if (key === 'ppm') return ppm(u) ? nf(Math.round(ppm(u))) + ' ج.م' : '';
+        if (key === 'yield') { var y = unitYield(u); return y ? y.toFixed(1) + '%' : ''; }
+        if (key === 'delivery') return esc(u.deliveryStatus || u.delivery || '');
+        return '';
+    }
+
+    function showCompare() {
+        var units = [], i, u, page = document.getElementById('cmpPage');
+        for (i = 0; i < CMP.length; i++) {
+            u = findUnit(CMP[i]);
+            if (u) units.push(u);
+        }
+        if (units.length < 2) {
+            toast('اختار وحدة تانية على الأقل عشان تقارن');
+            return;
+        }
+        var keys = ['project', 'region', 'area', 'price', 'ppm', 'yield', 'delivery'];
+        var labels = { project: 'المشروع', region: 'المنطقة', area: 'المساحة', price: 'السعر (يبدأ من)', ppm: 'سعر المتر', yield: 'العائد التقديري', delivery: 'الاستلام' };
+        var head = '<tr><th class="cmp-corner"></th>', j, cells, any;
+        for (i = 0; i < units.length; i++) head += '<th><bdi>' + esc(units[i].code) + '</bdi></th>';
+        head += '</tr>';
+        var body = '';
+        for (j = 0; j < keys.length; j++) {
+            cells = '';
+            any = false;
+            for (i = 0; i < units.length; i++) {
+                var v = cmpValue(units[i], keys[j]);
+                if (v) any = true;
+                cells += '<td>' + (v || '—') + '</td>';
+            }
+            if (!any) continue;
+            body += '<tr><th>' + labels[keys[j]] + '</th>' + cells + '</tr>';
+        }
+        var foot = '<tr><th></th>';
+        for (i = 0; i < units.length; i++) foot += '<td><button type="button" class="btn btn-secondary btn-compact" data-open="' + esc(units[i].code) + '">افتح الوحدة</button></td>';
+        foot += '</tr>';
+
+        cmpFrom = (document.getElementById('unitPage').style.display === 'block') ? 'unit' : 'main';
+        page.innerHTML = '<div class="page"><div class="unit-page">' +
+            '<div class="unit-bar"><button type="button" class="back" id="cmpBack">رجوع للوحدات</button><span class="unit-bar-code">مقارنة ' + units.length + ' وحدة</span></div>' +
+            '<div class="sheet-body"><h2>مقارنة الوحدات</h2>' +
+            '<p class="sheet-dev">المقارنة على السعر المعروض «يبدأ من» والعائد التقديري، وبتتأكد مع المستشار قبل الحجز.</p>' +
+            '<div class="cmp-wrap"><table class="cmp-table"><thead>' + head + '</thead><tbody>' + body + foot + '</tbody></table></div>' +
+            '</div></div></div>';
+        page.style.display = 'block';
+        document.getElementById('mainWrap').style.display = 'none';
+        document.getElementById('unitPage').style.display = 'none';
+        window.scrollTo(0, 0);
+        document.getElementById('cmpBack').onclick = function () {
+            page.style.display = 'none';
+            page.innerHTML = '';
+            var up = document.getElementById('unitPage');
+            if (cmpFrom === 'unit' && up && up.innerHTML) up.style.display = 'block';
+            else document.getElementById('mainWrap').style.display = '';
+            window.scrollTo(0, 0);
+        };
+        page.onclick = function (e) {
+            var t = e.target;
+            while (t && t !== page && !t.getAttribute('data-open')) t = t.parentNode;
+            if (!t || t === page) return;
+            page.style.display = 'none';
+            page.innerHTML = '';
+            showUnit(t.getAttribute('data-open'));
+        };
+    }
+
     function projectUnitRow(u) {
         return '<div class="urow">' +
             '<div class="urow-main"><bdi class="urow-code">' + esc(u.code) + '</bdi>' +
             '<div class="urow-spec">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + ' · ' + esc(u.deliveryStatus || u.delivery || 'غير مذكور') + '</div></div>' +
             '<div class="urow-price"><span class="from">يبدأ من</span><strong>' + money(u.price) + '</strong></div>' +
-            '<div class="urow-actions"><button type="button" class="btn btn-secondary btn-compact" data-unit="' + esc(u.code) + '">التفاصيل</button></div></div>';
+            '<div class="urow-actions">' +
+            '<button type="button" class="btn btn-secondary btn-compact" data-unit="' + esc(u.code) + '">التفاصيل</button>' +
+            '<button type="button" class="btn btn-secondary btn-compact" data-share="' + esc(u.code) + '">شير الوحدة</button>' +
+            '<button type="button" class="btn btn-compact ' + (inCmp(u.code) ? 'btn-primary' : 'btn-secondary') + '" data-cmp="' + esc(u.code) + '">' + (inCmp(u.code) ? 'اتضافت ✓' : 'قارن') + '</button>' +
+            '</div></div>';
     }
 
     function showProject(name) {
@@ -639,6 +835,9 @@
             '<div><b>' + areaRange(p) + '</b><span>المساحات</span></div></div>' +
 
             '<h3 class="proj-units-head">الوحدات المتاحة</h3>' +
+            '<div class="cmp-bar" id="cmpBar"><span class="cmp-bar-txt">المقارنة: <b id="cmpNum">0</b> من ' + CMP_MAX + '</span>' +
+            '<button type="button" class="btn btn-primary btn-compact" id="cmpGo">قارن</button>' +
+            '<button type="button" class="cmp-clear" id="cmpClear">مسح</button></div>' +
             '<div class="proj-units" id="projUnits">' + rows + '</div>' +
             (uniq.length > 6 ? '<div class="more-wrap"><button type="button" class="btn btn-secondary" id="moreUnits">شوف باقي ' + (uniq.length - 6) + ' وحدة</button></div>' : '') +
 
@@ -663,12 +862,21 @@
             for (k = 6; k < uniq.length; k++) html += projectUnitRow(uniq[k]);
             box.innerHTML = html;
             mu.parentNode.style.display = 'none';
+            syncCmp();
         };
+        var cg = document.getElementById('cmpGo');
+        if (cg) cg.onclick = showCompare;
+        var cc = document.getElementById('cmpClear');
+        if (cc) cc.onclick = function () { CMP.length = 0; syncCmp(); };
+        syncCmp();
         page.onclick = function (e) {
             var t = e.target;
-            while (t && t !== page && !t.getAttribute('data-unit')) t = t.parentNode;
+            while (t && t !== page && !t.getAttribute('data-unit') && !t.getAttribute('data-share') && !t.getAttribute('data-cmp')) t = t.parentNode;
             if (!t || t === page) return;
-            showUnit(t.getAttribute('data-unit'));
+            var code = t.getAttribute('data-share') || t.getAttribute('data-cmp') || t.getAttribute('data-unit');
+            if (t.getAttribute('data-share')) { shareUnit(code); return; }
+            if (t.getAttribute('data-cmp')) { cmpToggle(code); return; }
+            showUnit(code);
         };
     }
 
