@@ -852,6 +852,16 @@
                 '<div class="kb-src">متوسط المتر ' + (cBest.avg != null ? String(cBest.avg).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ج.م' : '—') +
                 ' · النطاق ' + esc(cBest.range || '—') + ' · ' + esc(cBest.date || '') + ' · ' + esc(cBest.source || '') + '</div>';
         }
+
+        var iBest = null, iScore = 0;
+        if (KB.intents) {
+            for (i = 0; i < KB.intents.length; i++) {
+                var it = KB.intents[i];
+                score = overlapScore(qTokens, (it.examples || []).join(' ') + ' ' + (it.keywords || []).join(' '));
+                if (score > iScore) { iScore = score; iBest = it; }
+            }
+            if (iBest && iScore >= 2 && iBest.reply) return esc(iBest.reply);
+        }
         return null;
     }
 
@@ -900,6 +910,7 @@
         if (!unitSignal) {
             var kbOnly = kbAnswer(q);
             if (kbOnly) return kbOnly;
+            return 'مش متأكد فهمت قصدك. اكتبلي مثلًا: «شقة ١٢٠ متر في العاصمة» أو «الشهر العقاري بيتسجل امتى» أو «الاقساط كام سنة»، وأنا أرد عليك. ولو حابب تكلم حد من الفريق: <a href="' + waLink({ code: '', project: '' }) + '" target="_blank" rel="noreferrer">واتساب</a>';
         }
         if (!hits.length) {
             return 'مفيش وحدة مطابقة للوصف ده دلوقتي. جرّب تقولي المشروع أو المنطقة أو المساحة، أو اسألني عن الإجراءات والأسعار والمناطق، أو كلّم فهمي على واتساب وأدورلك بنفسي.';
