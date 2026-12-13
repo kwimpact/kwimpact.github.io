@@ -654,3 +654,14 @@ body, .page { font-family: var(--font); }
 /* مجموعات المناطق */
 .region-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 800; color: var(--ink3); padding: 10px 4px 4px; }
 .region-group-head b { color: var(--red); font-size: 11px; }
+
+/* شات أوسع + أسئلة جاهزة */
+.chat-panel { inset-inline: 8px; bottom: 8px; max-height: 88vh; }
+.chat-body { max-height: 62vh; }
+.chat-starters { display: flex; flex-direction: column; gap: 7px; margin: 2px 0 4px; }
+.chat-chip { text-align: start; background: #fff; border: 1px solid var(--line); color: var(--red); border-radius: 12px; padding: 9px 12px; font-family: inherit; font-size: 12.5px; font-weight: 700; box-shadow: 0 1px 2px rgb(28 25 23 / 0.04); }
+.chat-chip:active { transform: scale(0.98); }
+@media (min-width: 720px) {
+    .chat-panel { inset-inline-start: auto; inset-inline-end: 16px; bottom: 16px; width: 420px; max-height: 86vh; }
+    .chat-body { max-height: 66vh; }
+}

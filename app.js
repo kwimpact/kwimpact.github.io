@@ -935,6 +935,36 @@
         xhr.send(JSON.stringify({ q: q, context: chatContext(), origin: 'kwimpact.github.io' }));
     }
 
+    var CHAT_STARTERS = [
+        'عايز شقة استلام فوري في التجمع',
+        'يعني إيه وديعة صيانة؟',
+        'إزاي أحسب العائد الإيجاري؟'
+    ];
+
+    function chatChips() {
+        var body = document.getElementById('chatBody');
+        var wrap = document.createElement('div');
+        wrap.className = 'chat-starters';
+        wrap.id = 'chatStarters';
+        var html = '', i;
+        for (i = 0; i < CHAT_STARTERS.length; i++) {
+            html += '<button type="button" class="chat-chip" data-ask="' + esc(CHAT_STARTERS[i]) + '">' + esc(CHAT_STARTERS[i]) + '</button>';
+        }
+        wrap.innerHTML = html;
+        body.appendChild(wrap);
+        body.scrollTop = body.scrollHeight;
+        wrap.onclick = function (e) {
+            var t = e.target;
+            while (t && t !== wrap && !t.getAttribute('data-ask')) t = t.parentNode;
+            if (!t || t === wrap) return;
+            var q = t.getAttribute('data-ask');
+            var inp = document.getElementById('chatInput');
+            inp.value = q;
+            var f = document.getElementById('chatForm');
+            if (f.onsubmit) f.onsubmit({ preventDefault: function () { } });
+        };
+    }
+
     function chatAdd(text, who) {
         var body = document.getElementById('chatBody');
         var d = document.createElement('div');
@@ -1157,7 +1187,8 @@
             fab.style.display = 'none';
             if (!chatStarted) {
                 chatStarted = true;
-                chatAdd('أهلاً بيك 👋 أنا فهمي AI. اسألني عن وحدات: مشروع، منطقة، مساحة، سعر، أو استلام فوري، وأنا أقولك المتاح.', 'bot');
+                chatAdd('أهلاً بيك 👋 أنا فهمي، مساعدك العقاري من kw IMPACT Investments.<br><br>اسألني أي حاجة: منطقة، سعر متر، وحدات متاحة، أقساط، الشهر العقاري، ضريبة التصرف، عائد إيجاري، أو نصيحة قبل ما تحجز.', 'bot');
+                chatChips();
             }
         };
         document.getElementById('chatClose').onclick = function () {
@@ -1169,6 +1200,8 @@
             var inp = document.getElementById('chatInput');
             var q = clean(inp.value);
             if (!q) return;
+            var starters = document.getElementById('chatStarters');
+            if (starters) starters.parentNode.removeChild(starters);
             chatAdd(esc(q), 'me');
             inp.value = '';
             if (CHAT_API) {
