@@ -1,3 +1,34 @@
 {
-  "reels": []
+  "reels": [
+    {
+      "title": "أهلاً بيك، أنا فهمي AI",
+      "video": "./reels/fahmy_story_8frames_34s_page.mp4",
+      "poster": "./reels/thumb_fahmy_story_8frames_34s_page.jpg",
+      "seconds": 35
+    },
+    {
+      "title": "٥ حاجات تتأكد منهم قبل ما تدفع مقدم",
+      "video": "./reels/fahmy_5checks_54s_page.mp4",
+      "poster": "./reels/thumb_fahmy_5checks_54s_page.jpg",
+      "seconds": 54
+    },
+    {
+      "title": "الـ١٥٠ متر… كلهم ليك؟",
+      "video": "./reels/fahmy_area_150m_71s_page.mp4",
+      "poster": "./reels/thumb_fahmy_area_150m_71s_page.jpg",
+      "seconds": 72
+    },
+    {
+      "title": "بتفكر تشتري محل تجاري؟",
+      "video": "./reels/fahmy_shop_76s_page.mp4",
+      "poster": "./reels/thumb_fahmy_shop_76s_page.jpg",
+      "seconds": 77
+    },
+    {
+      "title": "أرقام احسبها قبل ما تشتري محل",
+      "video": "./reels/fahmy_shop_numbers_66s_page.mp4",
+      "poster": "./reels/thumb_fahmy_shop_numbers_66s_page.jpg",
+      "seconds": 66
+    }
+  ]
 }

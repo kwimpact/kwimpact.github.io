@@ -624,19 +624,15 @@
         var box = document.getElementById('reels');
         if (!box) return;
         var html = '', i;
-        if (REELS.length) {
-            for (i = 0; i < REELS.length; i++) html += reelCard(REELS[i], i);
-        } else {
-            var soon = [
-                { title: 'إزاي تقرا كود الوحدة والسعر «يبدأ من»' },
-                { title: 'فرق الاستلام الفوري عن قريب الاستلام' },
-                { title: 'حاجات تسأل عليها قبل ما تحجز' }
-            ];
-            for (i = 0; i < soon.length; i++) html += reelCard(soon[i], -1);
+        if (!REELS.length) {
+            var sec = document.getElementById('reelsSec');
+            if (sec) sec.style.display = 'none';
+            return;
         }
+        for (i = 0; i < REELS.length; i++) html += reelCard(REELS[i], i);
         box.innerHTML = html;
         var count = document.getElementById('reelCount');
-        if (count) count.innerHTML = REELS.length ? REELS.length + ' فيديو' : 'قريب';
+        if (count) count.innerHTML = REELS.length + ' فيديو';
         for (i = 0; i < box.childNodes.length; i++) {
             box.childNodes[i].onclick = function () {
                 var k = parseInt(this.getAttribute('data-i'), 10);
