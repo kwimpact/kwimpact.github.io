@@ -649,3 +649,4 @@ body, .page { font-family: var(--font); }
 #unitPage .page { padding-bottom: 124px; }
 .hero-img-credit { display: none; }
 .hero-credit { margin: 10px 4px 0; font-size: 10.5px; color: var(--ink3); text-align: start; }
+.hero-credit { margin: 8px 4px 26px; }
