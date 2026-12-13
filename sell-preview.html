@@ -31,7 +31,7 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" />
-<link rel="stylesheet" href="./assets/preview.css?v=3" />
+<link rel="stylesheet" href="./assets/preview.css?v=4" />
 <style>
 /* ===== قسم تسجيل الوحدات (معاينة) ===== */
 .sell-sec { background: linear-gradient(180deg, #fbf7f4 0%, #f6ece7 100%); padding: 34px 0 44px; }
@@ -66,6 +66,13 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
 .f-done .ok-ring svg { width: 30px; height: 30px; vertical-align: middle; }
 .f-fail { display: none; background: #fff7f8; border: 1px solid rgba(192,36,60,.3); border-radius: 12px; padding: 12px 13px; font-size: 13px; color: #8e1b2e; line-height: 1.8; margin-bottom: 12px; }
 .f-fail a { color: #8e1b2e; font-weight: 800; }
+/* الهيدر يبقى معتم تماماً فوق القسم */
+.topbar { background: #fff; }
+/* الزرار العايم يختفي وهو جوه قسم الفورم */
+.fab, .fab-label, .fab-bubble { transition: transform .28s ease, opacity .28s ease; }
+body.in-sell .fab { transform: translateY(96px); opacity: 0; pointer-events: none; }
+body.in-sell .fab-label { transform: translateY(96px); opacity: 0; pointer-events: none; }
+body.in-sell .fab-bubble { opacity: 0; pointer-events: none; }
 @media (max-width: 430px) {
   .sell-head h2 { font-size: 21px; }
   .sell-form, .f-done { margin: 0 -10px; }
@@ -454,9 +461,14 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
 
 
 
-<button type="button" class="fab" id="chatFab" aria-label="افتح شات فهمي">
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#ffffff" d="M12 3C6.9 3 2.8 6.4 2.8 10.6c0 2.4 1.3 4.5 3.4 5.9-.2 1.2-.9 2.4-1.9 3.3-.2.2-.1.6.2.6 2 0 3.7-.8 4.9-1.7 1 .3 2 .4 3.1.4 5.1 0 9.2-3.4 9.2-7.6S17.1 3 12 3z"/><circle cx="8.2" cy="10.6" r="1.15" fill="#8e1b2e"/><circle cx="12" cy="10.6" r="1.15" fill="#8e1b2e"/><circle cx="15.8" cy="10.6" r="1.15" fill="#8e1b2e"/></svg>
+<button type="button" class="fab" id="chatFab" aria-label="افتح شات فهمي — مساعد ذكاء اصطناعي">
+    <img src="./fahmy.jpg" alt="فهمي" />
 </button>
+<span class="fab-label" aria-hidden="true">فهمي AI</span>
+<div class="fab-bubble" id="fabBubble" role="status">
+    <button type="button" class="fab-bubble-x" id="fabBubbleX" aria-label="إغلاق">&times;</button>
+    أنا فهمي، مساعد ذكاء اصطناعي — اسألني أي حاجة
+</div>
 
 <div class="chat" id="chatPanel" role="dialog" aria-modal="true" aria-label="شات فهمي">
     <div class="chat-head">
@@ -518,7 +530,7 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
 <div id="printDoc"></div>
 
 <script src="./pdf.js?v=4"></script>
-<script src="./assets/preview.js?v=7"></script>
+<script src="./assets/preview.js?v=8"></script>
 
 <script>
 /* فورم تسجيل الوحدات — بيبعت على نفس فورم جوجل (formResponse) */
@@ -629,6 +641,34 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
         }
         return false;
     };
+})();
+</script>
+
+<script>
+/* يخفي زرار فهمي وهو جوه قسم تسجيل الوحدات عشان ميغطيش أي حقل */
+(function () {
+    var sec = document.getElementById('sell');
+    if (!sec) { return; }
+    var on = false, t = null;
+    function apply() {
+        var r = sec.getBoundingClientRect();
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        var inside = r.top < vh - 90 && r.bottom > 120;
+        if (inside !== on) {
+            on = inside;
+            var c = (' ' + document.body.className + ' ').replace(' in-sell ', ' ');
+            if (inside) { c = c + ' in-sell'; }
+            document.body.className = c.replace(/^\s+|\s+$/g, '');
+        }
+    }
+    function onScroll() {
+        if (t) { return; }
+        t = setTimeout(function () { t = null; apply(); }, 90);
+    }
+    window.addEventListener('scroll', onScroll, false);
+    window.addEventListener('resize', onScroll, false);
+    apply();
+    setTimeout(apply, 600);
 })();
 </script>
 </body>
