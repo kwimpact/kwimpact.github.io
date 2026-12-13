@@ -263,7 +263,7 @@
 
         document.getElementById('stats').innerHTML = '<span>' + UNITS.length + ' وحدة</span><span>' + projectCount + ' مشروع</span>' + (latest ? '<span>آخر تحديث ' + esc(fmtDate(latest)) + '</span>' : '');
         document.getElementById('projCount').textContent = projectCount + ' مشروع';
-        document.getElementById('unitCount').textContent = UNITS.length + ' وحدة';
+        document.getElementById('unitCount').textContent = vis.length + ' وحدة';
     }
 
     function renderRail() {
