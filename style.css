@@ -181,6 +181,7 @@ body { background: #faf8f6; }
     inset-block-start: 10px;
     background: rgb(255 255 255 / 0.95);
     color: var(--taupe);
+    font-variant-numeric: tabular-nums;
     border-radius: 999px;
     padding: 4px 10px;
     font-size: 11px;
@@ -465,7 +466,7 @@ body { background: #faf8f6; }
 .region-item.is-on { color: var(--red); font-weight: 700; }
 .chip-more { background: transparent; color: #fff; border-color: rgb(255 255 255 / 0.5); }
 .filter-row { display: flex; gap: 8px; align-items: center; padding: 0 0 10px; }
-.filter-btn { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 11px 14px; font-family: inherit; font-size: 14px; font-weight: 700; color: var(--ink); }
+.filter-btn { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 11px 10px; font-family: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink); white-space: nowrap; }
 .filter-count { color: var(--red); }
 .filter-sheet { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
 .filter-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 14px; }

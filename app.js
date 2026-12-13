@@ -383,7 +383,7 @@
         var latest = '';
         for (var u = 0; u < UNITS.length; u++) if (UNITS[u].updated > latest) latest = UNITS[u].updated;
         var readyEl = document.getElementById('heroReady');
-        var st = {}, readyCount = 0, soonCount = 0, otherCount = 0, key, pool2 = CURATED.length ? CURATED : vis, i4;
+        var st = {}, readyCount = 0, soonCount = 0, otherCount = 0, key, pool2 = vis, i4;
         for (i4 = 0; i4 < pool2.length; i4++) {
             var sk = pool2[i4].deliveryStatus || '';
             st[sk] = (st[sk] || 0) + 1;
@@ -398,10 +398,10 @@
             else readyEl.innerHTML = (readyCount ? readyCount + ' وحدة استلام فوري · ' : '') + soonCount + ' وحدة قريب الاستلام';
         }
 
-        var shownCount = CURATED.length || vis.length;
+        var shownCount = vis.length;
         document.getElementById('stats').innerHTML = '<span>' + shownCount + ' وحدة مختارة</span><span>' + projectCount + ' مشروع</span>' + (latest ? '<span>آخر تحديث ' + esc(fmtDate(latest)) + '</span>' : '');
         var fawriCount = 0, fi;
-        for (fi = 0; fi < CURATED.length; fi++) if ((CURATED[fi].deliveryStatus || '').indexOf('فوري') >= 0) fawriCount++;
+        for (fi = 0; fi < vis.length; fi++) if ((vis[fi].deliveryStatus || '').indexOf('فوري') >= 0) fawriCount++;
         var sc = document.getElementById('statCards');
         if (sc) {
             sc.innerHTML = '<div class="stat-card"><b>' + shownCount + '</b><span>وحدة مختارة</span></div>' +
@@ -409,7 +409,7 @@
                 '<div class="stat-card"><b>' + fawriCount + '</b><span>استلام فوري</span></div>';
         }
         document.getElementById('projCount').textContent = projectCount + ' مشروع';
-        document.getElementById('unitCount').textContent = (CURATED.length || vis.length) + ' وحدة مختارة';
+        document.getElementById('unitCount').textContent = vis.length + ' وحدة';
     }
 
     function renderRail() {
@@ -525,7 +525,7 @@
     function areaRange(p) {
         if (p.minArea == null) return 'المساحات غير مذكورة';
         if (p.maxArea == null || Math.round(p.maxArea) === Math.round(p.minArea)) return nf(p.minArea) + ' م²';
-        return nf(p.minArea) + ' – ' + nf(p.maxArea) + ' م²';
+        return nf(p.minArea) + ' لـ ' + nf(p.maxArea) + ' م²';
     }
 
     function projectWa(name) {
@@ -1229,7 +1229,7 @@
         return out;
     }
 
-    var CHAT_WELCOME = 'أهلاً بيك 👋 أنا فهمي، مساعدك العقاري من kw IMPACT Investments.<br><br>' +
+    var CHAT_WELCOME = 'أهلاً بيك، أنا فهمي، مساعدك العقاري من kw IMPACT Investments.<br><br>' +
         'اسألني أي حاجة: منطقة، سعر متر، وحدات متاحة، أقساط، الشهر العقاري، ضريبة التصرف، عائد إيجاري، أو نصيحة قبل ما تحجز.<br><br>' +
         'وأحسبلك العائد الاستثماري ROI والعائد الإيجاري على أي وحدة بنفسك — قولي السعر والإيجار المتوقع وأنا أحسبها.';
 
