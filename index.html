@@ -77,6 +77,11 @@ body.in-sell .fab-bubble { opacity: 0; pointer-events: none; }
   .sell-head h2 { font-size: 21px; }
   .sell-form, .f-done { margin: 0 -10px; }
 }
+/* زرار «معاك وحدة للبيع» */
+.hero-sell { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 10px 0 6px; background: var(--brand); color: #fff; border: 0; border-radius: 14px; padding: 13px 20px; font-family: inherit; font-size: 14.5px; font-weight: 800; box-shadow: 0 10px 22px -8px rgba(142,27,46,.55); cursor: pointer; }
+.hero-sell:active { transform: scale(.99); }
+.hero-sell svg { width: 17px; height: 17px; flex: 0 0 auto; }
+@media (min-width: 560px) { .hero-sell { width: auto; } }
 </style>
 </head>
 <body>
@@ -116,6 +121,11 @@ body.in-sell .fab-bubble { opacity: 0; pointer-events: none; }
                 <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 1 1-4.7 13.4l-3.1 3.1-1.4-1.4 3.1-3.1A7.5 7.5 0 0 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>
                 <input id="q" type="search" inputmode="search" placeholder="ابحث بكود الوحدة أو المشروع" aria-label="ابحث بكود الوحدة أو المشروع" autocomplete="off" />
             </form>
+
+            <button type="button" class="hero-sell" id="heroSellBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
+                معاك وحدة للبيع؟ سجّلها
+            </button>
 
             <div class="chips" id="chips" aria-label="تصفية بالمنطقة"></div>
         </div>
@@ -274,6 +284,10 @@ body.in-sell .fab-bubble { opacity: 0; pointer-events: none; }
             <span class="sell-kicker">للملاك</span>
             <h2>معاك وحدة وعايز تبيعها؟</h2>
             <p>ابعتلنا تفاصيل وحدتك — المنطقة، الكمبوند، المساحة، والسعر — وإحنا هنسوقهالك ونعرضها على عملائنا.</p>
+            <button type="button" class="sell-btn" id="sellJump">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
+                سجّل وحدتك
+            </button>
         </div>
 
         <form class="sell-form" id="sellForm" novalidate>
@@ -664,6 +678,28 @@ body.in-sell .fab-bubble { opacity: 0; pointer-events: none; }
     window.addEventListener('resize', onScroll, false);
     apply();
     setTimeout(apply, 600);
+})();
+</script>
+
+<script>
+/* زرار «معاك وحدة للبيع؟» ينزل على قسم التسجيل ويفوكس على أول حقل */
+(function () {
+    function goForm() {
+        var sec = document.getElementById('sell');
+        if (!sec) { return; }
+        var y = sec.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 70;
+        var smooth = 'scrollBehavior' in document.documentElement.style;
+        try { window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' }); }
+        catch (e) { window.scrollTo(0, y); }
+        setTimeout(function () {
+            var f = document.getElementById('sfName');
+            if (f) { try { f.focus({ preventScroll: true }); } catch (e2) { f.focus(); } }
+        }, smooth ? 700 : 120);
+    }
+    var a = document.getElementById('heroSellBtn');
+    var b = document.getElementById('sellJump');
+    if (a) { a.onclick = goForm; }
+    if (b) { b.onclick = goForm; }
 })();
 </script>
 </body>
