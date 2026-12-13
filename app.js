@@ -351,6 +351,38 @@
         document.getElementById('regionList').innerHTML = html;
     }
 
+    // ===== شيبس المناطق: ٣ صفوف ثابتة بترتيب العميل =====
+    var CHIP_ROWS = [
+        ['العاصمة الإدارية', 'المستقبل'],
+        ['التجمع الخامس', 'الشيخ زايد', '٦ أكتوبر'],
+        ['العلمين', 'السخنة', 'الساحل الشمالي']
+    ];
+
+    function chipsHtml(vis, regions) {
+        var listed = {}, extra = [], k, i, j, row, inner, html = '';
+        for (i = 0; i < CHIP_ROWS.length; i++) {
+            for (j = 0; j < CHIP_ROWS[i].length; j++) listed[CHIP_ROWS[i][j]] = 1;
+        }
+        for (k in regions) {
+            if (regions.hasOwnProperty(k) && regions[k] && !listed[k]) extra.push(k);
+        }
+        extra = sortRegions(extra);
+        for (i = 0; i < CHIP_ROWS.length; i++) {
+            inner = '';
+            if (i === 0) {
+                inner += '<button type="button" class="chip' + (state.city === 'all' ? ' chip-on' : '') + '" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
+            }
+            row = CHIP_ROWS[i].slice();
+            if (i === CHIP_ROWS.length - 1) row = row.concat(extra);
+            for (j = 0; j < row.length; j++) {
+                if (!regions[row[j]]) continue;
+                inner += '<button type="button" class="chip' + (row[j] === state.city ? ' chip-on' : '') + '" data-city="' + esc(row[j]) + '">' + esc(row[j]) + ' <b>' + regions[row[j]] + '</b></button>';
+            }
+            if (inner) html += '<div class="chip-row">' + inner + '</div>';
+        }
+        return html;
+    }
+
     function renderHero() {
         var vis = visibleUnits();
         var regions = {}, projects = {}, i3;
@@ -362,14 +394,7 @@
         var projectCount = 0, k;
         for (k in projects) if (projects.hasOwnProperty(k)) projectCount++;
 
-        var regionNames = sortRegions(Object.keys(regions));
-
-        var chips = '<button type="button" class="chip' + (state.city === 'all' ? ' chip-on' : '') + '" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
-        var i2;
-        for (i2 = 0; i2 < regionNames.length; i2++) {
-            chips += '<button type="button" class="chip' + (regionNames[i2] === state.city ? ' chip-on' : '') + '" data-city="' + esc(regionNames[i2]) + '">' + esc(regionNames[i2]) + ' <b>' + regions[regionNames[i2]] + '</b></button>';
-        }
-        document.getElementById('chips').innerHTML = chips;
+        document.getElementById('chips').innerHTML = chipsHtml(vis, regions);
         renderRegionSheet();
 
         var latest = '';
@@ -586,8 +611,7 @@
             '<div class="urow-main"><bdi class="urow-code">' + esc(u.code) + '</bdi>' +
             '<div class="urow-spec">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + ' · ' + esc(u.deliveryStatus || u.delivery || 'غير مذكور') + '</div></div>' +
             '<div class="urow-price"><span class="from">يبدأ من</span><strong>' + money(u.price) + '</strong></div>' +
-            '<div class="urow-actions"><button type="button" class="btn btn-secondary btn-compact" data-unit="' + esc(u.code) + '">التفاصيل</button>' +
-            '<a class="btn btn-primary btn-compact" href="' + waLink(u) + '" target="_blank" rel="noreferrer">واتساب</a></div></div>';
+            '<div class="urow-actions"><button type="button" class="btn btn-secondary btn-compact" data-unit="' + esc(u.code) + '">التفاصيل</button></div></div>';
     }
 
     function showProject(name) {
@@ -818,7 +842,6 @@
             document.getElementById('q').value = '';
             renderHero(); renderFilters(); renderGrid();
         };
-        document.getElementById('heroWa').href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent('أهلاً فهمي، عايز أعرف تفاصيل الوحدات الجاهزة للاستلام.');
     }
 
     function showError(msg) {

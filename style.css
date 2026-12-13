@@ -85,23 +85,23 @@ body { background: #faf8f6; }
 }
 .search input::placeholder { color: var(--ink3); }
 
+/* شيبس المناطق: ٣ صفوف بترتيب العميل */
 .chips {
     display: flex;
-    flex-wrap: nowrap;
-    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
     padding: 14px 0 4px;
     position: relative;
     z-index: 1;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
 }
-.chips::-webkit-scrollbar { display: none; height: 0; }
-.chips .chip { flex: 0 0 auto; white-space: nowrap; }
-.chips::-webkit-scrollbar { display: none; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; }
+.chips .chip { flex: 0 0 auto; white-space: nowrap; font-size: 11px; padding: 6px 10px; gap: 5px; }
+.chips .chip b { font-size: 10px; }
+@media (min-width: 560px) {
+    .chips .chip { font-size: 12.5px; padding: 8px 13px; gap: 6px; }
+    .chips .chip b { font-size: 11.5px; }
+}
 .chip {
     flex: none;
     font-family: inherit;
