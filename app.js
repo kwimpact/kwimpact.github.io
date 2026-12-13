@@ -306,9 +306,10 @@
             else readyEl.innerHTML = (readyCount ? readyCount + ' وحدة استلام فوري · ' : '') + soonCount + ' وحدة قريب الاستلام';
         }
 
-        document.getElementById('stats').innerHTML = '<span>' + UNITS.length + ' وحدة</span><span>' + projectCount + ' مشروع</span>' + (latest ? '<span>آخر تحديث ' + esc(fmtDate(latest)) + '</span>' : '');
+        var shownCount = CURATED.length || vis.length;
+        document.getElementById('stats').innerHTML = '<span>' + shownCount + ' وحدة مختارة</span><span>' + projectCount + ' مشروع</span>' + (latest ? '<span>آخر تحديث ' + esc(fmtDate(latest)) + '</span>' : '');
         document.getElementById('projCount').textContent = projectCount + ' مشروع';
-        document.getElementById('unitCount').textContent = vis.length + ' وحدة';
+        document.getElementById('unitCount').textContent = (CURATED.length || vis.length) + ' وحدة مختارة';
     }
 
     function renderRail() {
