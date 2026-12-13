@@ -1223,6 +1223,19 @@
         };
 
         $('chatFab').onclick = openChat;
+        (function initFabBubble() {
+            var b = document.getElementById('fabBubble');
+            if (!b) return;
+            var KEY = 'kwFabBubbleSeen';
+            try { if (sessionStorage.getItem(KEY)) { b.className += ' is-hidden'; return; } } catch (e) { }
+            function hide() {
+                b.className += ' is-hidden';
+                try { sessionStorage.setItem(KEY, '1'); } catch (e) { }
+            }
+            var x = document.getElementById('fabBubbleX');
+            if (x) x.onclick = function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); hide(); };
+            $('chatFab').addEventListener('click', hide);
+        })();
         $('chatClose').onclick = closeChat;
         $('chatForm').onsubmit = function (e) {
             e.preventDefault();

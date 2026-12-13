@@ -754,17 +754,72 @@ h1, h2, h3, p { margin: 0; }
     width: 64px;
     height: 64px;
     padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     border-radius: 50%;
     background: var(--brand);
-    border: 2px solid #fff;
+    border: 3px solid #fff;
     box-shadow: 0 10px 24px -6px rgba(142, 27, 46, .5), 0 2px 6px rgba(22, 17, 15, .18);
+    overflow: hidden;
     transition: transform .25s ease, opacity .25s ease;
 }
 .fab:active { transform: scale(.96); }
-.fab svg { width: 30px; height: 30px; display: block; }
+.fab img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; }
+.fab-label {
+    position: fixed;
+    right: 14px;
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    z-index: 56;
+    background: var(--brand-deep);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: .2px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px -6px rgba(22, 17, 15, .5);
+}
+.fab-bubble {
+    position: fixed;
+    right: 14px;
+    bottom: calc(112px + env(safe-area-inset-bottom));
+    z-index: 57;
+    max-width: 236px;
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid rgba(142, 27, 46, .18);
+    border-radius: 14px;
+    padding: 11px 30px 11px 13px;
+    font-size: 12.5px;
+    line-height: 1.7;
+    font-weight: 600;
+    box-shadow: 0 14px 30px -16px rgba(22, 17, 15, .55);
+}
+.fab-bubble::after {
+    content: '';
+    position: absolute;
+    right: 24px;
+    bottom: -7px;
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    border-right: 1px solid rgba(142, 27, 46, .18);
+    border-bottom: 1px solid rgba(142, 27, 46, .18);
+    transform: rotate(45deg);
+}
+.fab-bubble-x {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-3);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    font-family: inherit;
+}
+.fab-bubble.is-hidden { display: none; }
 .fab.is-off { transform: translateY(90px); opacity: 0; }
 .fab-img { display: none; }
 .fab-img img { width: 100%; height: 100%; object-fit: cover; }
