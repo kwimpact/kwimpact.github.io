@@ -207,12 +207,19 @@
             list.push(u);
         }
         list.sort(function (x, y) { return y.score - x.score || (x.price || 0) - (y.price || 0); });
-        var perProject = {}, out = [];
-        for (i = 0; i < list.length && out.length < 90; i++) {
-            var c2 = perProject[list[i].project] || 0;
+        var fawri = [], qarib = [], perProject = {}, out = [];
+        for (i = 0; i < list.length; i++) {
+            if ((list[i].deliveryStatus || '').indexOf('فوري') >= 0) fawri.push(list[i]);
+            else qarib.push(list[i]);
+        }
+        out = out.concat(fawri);
+        var added = 0;
+        for (i = 0; i < qarib.length && added < 150; i++) {
+            var c2 = perProject[qarib[i].project] || 0;
             if (c2 >= 3) continue;
-            perProject[list[i].project] = c2 + 1;
-            out.push(list[i]);
+            perProject[qarib[i].project] = c2 + 1;
+            out.push(qarib[i]);
+            added++;
         }
         CURATED = out;
     }
@@ -384,7 +391,7 @@
         return '<article class="card" data-code="' + esc(u.code) + '">' +
                 '<div class="card-media">' + galleryHtml(photosOf(u.project), u.project, false) + '</div>' +
                 '<div class="card-body"><div class="card-head"><h3>' + esc(u.project) + '</h3><span class="code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
-                '<div class="card-score">درجة التميّز ' + (u.score || 0) + (u.why && u.why.length ? ' · ' + esc(u.why.join(' · ')) : '') + '</div>' +
+                (u.why && u.why.length ? '<div class="card-score">' + esc(u.why.join(' · ')) + '</div>' : '') +
                 '<div class="card-price"><span><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong></span>' +
                 '<span class="area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
                 '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-open="' + esc(u.code) + '">التفاصيل</button>' +
