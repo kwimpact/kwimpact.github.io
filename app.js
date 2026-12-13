@@ -1517,7 +1517,7 @@
 
     function loadKB() {
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', './kb/fahmy_kb.json?v=4', true);
+        xhr.open('GET', './kb/fahmy_kb.json?v=5', true);
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== 4) return;
             if (xhr.status >= 200 && xhr.status < 300) {
@@ -1671,7 +1671,7 @@
     function chatAnswer(q) {
         var t = looseNorm(q), qTokens = tokensOf(q), pool = visibleUnits(), hits = [], i;
         // سؤال عن سعر متر منطقة: لازم يخص المنطقة اللي اتسألت، وميتحولش لبحث وحدات
-        var isRegionPsm = /(سعر|بكام|اسعار|أسعار)\s*(المتر|متر)/.test(t);
+        var isRegionPsm = /(سعر|بكام|اسعار|أسعار)/.test(t) && /(المتر|متر)/.test(t);
         if (isRegionPsm && !/\d/.test(t)) {
             var psmReg = regionInQuestion(q), psmAns;
             if (psmReg) {
@@ -1683,15 +1683,21 @@
             if (kbFirst) return kbFirst;
             return 'سعر المتر بيختلف من منطقة للتانية. قولي المنطقة: ' + esc(ourRegionsLine()) + '؟';
         }
-        // سؤال قانوني أو ضريبي مش بحث وحدات
-        if (/(ضريبه|ضريبة|شهر عقاري|شهر العقاري|تسجيل|توكيل|رسوم|عقد|قانون|تمليك|تصرف|محامي|محكمه|محكمة|نزاع|ايجار قديم|إيجار قديم)/.test(t)) {
+        // أسئلة الإيجار والتأجير تروح للقاعدة الأول
+        if (/(تأجر|تأجير|ايجار|إيجار|أجر|دخل سنوي|موسمي)/.test(t)) {
+            var rentAns = kbAnswer(q);
+            if (rentAns) return rentAns;
+            return 'الإيجار بيتحدد بالمنطقة والمساحة والتشطيب. عندي متوسطات إيجار مطلوبة لـ: العاصمة الإدارية · التجمع الخامس · مدينة المستقبل · العلمين · الساحل الشمالي. قولي المنطقة والمساحة (وهل مفروشة ولا لا) وأنا أقولك الرقم بتاريخه.';
+        }
+        // سؤال قانوني/ضريبي/تمويل مش بحث وحدات
+        if (/(ضريبه|ضريبة|شهر عقاري|شهر العقاري|تسجيل|توكيل|رسوم|عقد|قانون|تمليك|تصرف|محامي|محكمه|محكمة|نزاع|ايجار قديم|إيجار قديم|بنك|تمويل|يمول|قرض|مبادرة|فايدة|فائدة|نسبة القسط)/.test(t)) {
             var legalAns = kbAnswer(q);
             if (legalAns) return legalAns;
         }
         if (!pool.length) return 'لسه بحمّل الوحدات، جرّب بعد ثانية.';
 
         var wantFawri = t.indexOf('فور') >= 0 || fuzzyHas(qTokens, 'فوري') || t.indexOf('جاهز') >= 0;
-        var wantQarib = !wantFawri && (t.indexOf('قريب') >= 0 || fuzzyHas(qTokens, 'قريب') || t.indexOf('مستقبل') >= 0);
+        var wantQarib = !wantFawri && (/قريب\s*(الاستلام|التسليم)/.test(t) || t.indexOf('قريب الاستلام') >= 0);
 
         var regionHit = null, regions = {}, k, alias = aliasRegion(qTokens, t);
         for (i = 0; i < pool.length; i++) regions[pool[i].region] = 1;
