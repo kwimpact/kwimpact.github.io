@@ -1220,7 +1220,7 @@
 
 
     // ===== شات فهمي =====
-    var CHAT_API = 'https://script.google.com/macros/s/AKfycbynUlJMpoG1xlocfD5hNWhZuPvIX68vuZoBLsqJmz1jHqo6VK3ch_lwPTVlJxPVuquc/exec'; // لينك Apps Script Web App بعد النشر
+    var CHAT_API = 'https://script.google.com/macros/s/AKfycbzbsX4S4TT6lU8qSAELNpokmBZ2kfVYIRAtow0yaywYHGWZxZyC3VQ7JhDPhUbMDvCC/exec'; // لينك Apps Script Web App بعد النشر
     var chatStarted = false;
 
     // ===== خريطة المناطق: كل وحدات الموقع (بالصور واللي من غير صور) =====
@@ -1405,11 +1405,11 @@
         focus = regionInQuestion(q);
         if (focus && gs.map[focus]) {
             g = gs.map[focus];
-            for (i = 0; i < g.units.length && i < 30; i++) add(g.units[i]);
+            for (i = 0; i < g.units.length && i < 8; i++) add(g.units[i]);
         }
         for (i = 0; i < gs.order.length; i++) {
             g = gs.map[gs.order[i]];
-            for (j = 0; j < g.units.length && j < 3; j++) add(g.units[j]);
+            for (j = 0; j < g.units.length && j < 2; j++) add(g.units[j]);
         }
         lines.push('');
         lines.push('وحدات (كود | مشروع | منطقة | مساحة | سعر يبدأ من | حالة التسليم):');
@@ -1421,7 +1421,7 @@
         var xhr = new XMLHttpRequest();
         xhr.open('POST', CHAT_API, true);
         xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
-        xhr.timeout = 30000;
+        xhr.timeout = 12000;
         xhr.ontimeout = function () { done(null); };
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== 4) return;
@@ -1759,7 +1759,7 @@
                 var regOnlyAns = regionAnswer(regionHit);
                 if (regOnlyAns) return regOnlyAns;
             }
-            return 'مش متأكد فهمت قصدك. اكتبلي مثلًا: «شقة ١٢٠ متر في العاصمة» أو «الشهر العقاري بيتسجل امتى» أو «الاقساط كام سنة»، وأنا أرد عليك.';
+            return 'عايز تسكن ولا تستثمر؟ وقولي المنطقة اللي بتفكر فيها وأنا أرشحلك.';
         }
         var isAvailabilityQ = /(متاح|متوفر|موجود|فاضي)/.test(t) && !regionHit && !wantArea && !wantPrice && !projectHit;
         if (isAvailabilityQ) {
@@ -1943,9 +1943,9 @@
             var regOnly = regionOnly(q), regText = regOnly ? regionAnswer(regOnly) : null;
             if (regText) { chatAdd(regText, 'bot'); return; }
             var fast = chatAnswer(q);
-            if (fast && fast.indexOf('مش متأكد فهمت قصدك') !== 0) { chatAdd(fast, 'bot'); return; }
+            if (fast && fast.indexOf('عايز تسكن ولا تستثمر؟') !== 0) { chatAdd(fast, 'bot'); return; }
             if (CHAT_API) {
-                chatAdd('ثانية واحدة، بدوّر على المعلومة…', 'bot');
+                chatAdd('بيدور على المعلومة…', 'bot');
                 chatRemote(q, function (reply) {
                     var body = document.getElementById('chatBody');
                     var last = body.lastChild;
