@@ -1517,7 +1517,7 @@
 
     function loadKB() {
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', './kb/fahmy_kb.json', true);
+        xhr.open('GET', './kb/fahmy_kb.json?v=3', true);
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== 4) return;
             if (xhr.status >= 200 && xhr.status < 300) {
@@ -1589,6 +1589,12 @@
 
     function chatAnswer(q) {
         var t = looseNorm(q), qTokens = tokensOf(q), pool = visibleUnits(), hits = [], i;
+        // سؤال عن سعر متر منطقة (مش وحدة محددة) → القاعدة الأول
+        var isRegionPsm = /(سعر|بكام|اسعار|أسعار)\s*(المتر|متر)/.test(t);
+        if (isRegionPsm && !/\d/.test(t)) {
+            var kbFirst = kbAnswer(q);
+            if (kbFirst) return kbFirst;
+        }
         if (!pool.length) return 'لسه بحمّل الوحدات، جرّب بعد ثانية.';
 
         var wantFawri = t.indexOf('فور') >= 0 || fuzzyHas(qTokens, 'فوري') || t.indexOf('جاهز') >= 0;
@@ -1606,11 +1612,13 @@
             var pn = looseNorm(pool[i].project);
             if (pn.length > 3 && (t.indexOf(pn) >= 0 || fuzzyHas(qTokens, pool[i].project))) { projectHit = pool[i].project; break; }
         }
-        var nums = String(toEn(q)).match(/\d{2,4}/g) || [];
-        var wantArea = null, wantPrice = null;
+        var qe = String(toEn(q));
+        var areaMatch = qe.match(/(\d{2,4})\s*(?:متر|م2|م²|م\b)/);
+        var wantArea = areaMatch ? parseInt(areaMatch[1], 10) : null;
+        var nums = qe.match(/\d{3,9}/g) || [];
+        var wantPrice = null;
         for (i = 0; i < nums.length; i++) {
             var v = parseInt(nums[i], 10);
-            if (v >= 30 && v <= 600) wantArea = v;
             if (v >= 1000) wantPrice = v;
         }
         if (!wantPrice && t.indexOf('مليون') >= 0) {
@@ -1640,6 +1648,14 @@
                 if (regOnlyAns) return regOnlyAns;
             }
             return 'مش متأكد فهمت قصدك. اكتبلي مثلًا: «شقة ١٢٠ متر في العاصمة» أو «الشهر العقاري بيتسجل امتى» أو «الاقساط كام سنة»، وأنا أرد عليك.';
+        }
+        var isAvailabilityQ = /(متاح|متوفر|موجود|فاضي)/.test(t) && !regionHit && !wantArea && !wantPrice && !projectHit;
+        if (isAvailabilityQ) {
+            var fawriN = 0, ui;
+            for (ui = 0; ui < pool.length; ui++) if ((pool[ui].deliveryStatus || '').indexOf('فوري') >= 0) fawriN++;
+            var regN = Object.keys(regions).length;
+            return 'عندنا دلوقتي <b>' + pool.length + '</b> وحدة في ' + arPhrase(regN, 'منطقة', 'منطقتين', 'مناطق', 'منطقة') +
+                '، منها <b>' + fawriN + '</b> استلام فوري. تحب أشوفلك حاجة بمساحة أو ميزانية معينة؟';
         }
         if (!hits.length) {
             return 'مفيش وحدة مطابقة للوصف ده دلوقتي. جرّب تقولي المشروع أو المنطقة أو المساحة، أو اسألني عن الإجراءات والأسعار والمناطق.';
@@ -1694,21 +1710,70 @@
         var nums = moneyTokens(q).filter(function (n) { return n >= 500; });
         if (nums.length < 2) return '';
         var price = Math.max.apply(null, nums);
-        var rest = nums.filter(function (n) { return n !== price; });
-        var rent = Math.min.apply(null, rest);
-        var annual = /في السنة|سنوي|سنويا|سنويًا/.test(s) ? rent : rent * 12;
+
+        var numUnit = function (v, u) {
+            if (u === 'ألف' || u === 'الف' || u === 'k' || u === 'K') return v * 1000;
+            if (u === 'مليون') return v * 1000000;
+            return v;
+        };
+
+        // الإيجار: من الرقم اللي جنبه «إيجار» أو «شهري» مش أصغر رقم في الرسالة
+        var rent = null, monthly = null;
+        var rentM = s.match(/(?:إيجار|ايجار|الإيجار|الايجار|ايراد|إيراد)[^\d]{0,15}?(\d[\d,\.]*)\s*(ألف|الف|مليون|k|K)?/);
+        if (rentM) {
+            rent = numUnit(parseFloat(String(rentM[1]).replace(/,/g, '')), rentM[2]);
+            var after = s.slice(rentM.index + rentM[0].length, rentM.index + rentM[0].length + 20);
+            var pm = after.match(/شهر|سنة|سنوي/);
+            if (pm) monthly = pm[0].indexOf('شهر') === 0;
+        }
+        if (rent == null) {
+            var rentAfterM = s.match(/(\d[\d,\.]*)\s*(ألف|الف|مليون|k|K)?\s*(?:جنيه|ج\.م)?\s*(?:في الشهر|شهري|شهريا|شهريًا)/);
+            if (rentAfterM) {
+                rent = numUnit(parseFloat(String(rentAfterM[1]).replace(/,/g, '')), rentAfterM[2]);
+                monthly = true;
+            }
+        }
+        if (rent == null) {
+            var rest = nums.filter(function (n) { return n !== price; });
+            rent = rest.length ? Math.min.apply(null, rest) : null;
+        }
+        if (!rent) return '';
+        if (monthly == null) monthly = !/في السنة|سنوي|سنويا|سنويًا/.test(s);
+        var annual = monthly ? rent * 12 : rent;
         if (!annual || annual <= 0 || annual >= price) return '';
+
+        // الشغور لو مذكور
+        var vacMonths = 0;
+        if (/شهرين\s*(فاضي|فاضى|شاغر|فاضيين)|شهرين فاضي/.test(s)) vacMonths = 2;
+        else if (/شهر\s*(فاضي|فاضى|شاغر)/.test(s)) vacMonths = 1;
+        var vacancy = vacMonths * (monthly ? rent : rent / 12);
+
+        // مصاريف التشغيل لو مذكورة
+        var expenses = null;
+        var expRe = /(?:مصاريف|مصروفات|تشغيل)\D{0,15}?(\d[\d,\.]*)\s*(ألف|الف|مليون|k|K)?/;
+        var em = s.match(expRe);
+        if (em) {
+            expenses = numUnit(parseFloat(String(em[1]).replace(/,/g, '')), em[2]);
+            if (expenses >= price) expenses = null;
+        }
+
+        var pct = function (v) { var t = (Math.round(v * 100) / 100).toFixed(2); return t.replace(/\.?0+$/, '') + '%'; };
         var gross = (annual / price) * 100;
-        var payback = price / annual;
-        var net = gross * 0.92;
+        var netAmount = annual - vacancy - (expenses != null ? expenses : annual * 0.08);
+        var net = (netAmount / price) * 100;
+        var payback = netAmount > 0 ? price / netAmount : null;
+
+        var rows = '<tr><td>تكلفة الوحدة</td><td>' + nf(price) + ' ج.م</td></tr>' +
+            '<tr><td>الإيجار السنوي</td><td>' + nf(annual) + ' ج.م</td></tr>';
+        if (vacMonths) rows += '<tr><td>شغور ' + (vacMonths === 1 ? 'شهر' : vacMonths + ' شهور') + '</td><td>' + nf(vacancy) + ' ج.م</td></tr>';
+        rows += '<tr><td>مصاريف التشغيل</td><td>' + (expenses != null ? nf(expenses) + ' ج.م' : '٨٪ مقدّرة (' + nf(annual * 0.08) + ' ج.م)') + '</td></tr>' +
+            '<tr><td>العائد الإجمالي</td><td>' + pct(gross) + '</td></tr>' +
+            '<tr><td>العائد الصافي</td><td>' + pct(net) + '</td></tr>' +
+            (payback ? '<tr><td>سنوات الاسترداد</td><td>' + payback.toFixed(1) + ' سنة</td></tr>' : '');
+
         return '<div class="roi-box"><b>حساب العائد</b>' +
-            '<table class="roi-table">' +
-            '<tr><td>تكلفة الوحدة</td><td>' + nf(price) + ' ج.م</td></tr>' +
-            '<tr><td>الإيجار السنوي</td><td>' + nf(annual) + ' ج.م</td></tr>' +
-            '<tr><td>العائد الإجمالي</td><td>' + gross.toFixed(1) + '%</td></tr>' +
-            '<tr><td>العائد الصافي (بعد ٨٪ مصاريف)</td><td>' + net.toFixed(1) + '%</td></tr>' +
-            '<tr><td>سنوات الاسترداد</td><td>' + payback.toFixed(1) + ' سنة</td></tr>' +
-            '</table><small>حساب تقريبي، وبيتأكد مع المستشار قبل أي قرار.</small></div>';
+            '<table class="roi-table">' + rows + '</table>' +
+            '<small>حساب تقريبي من الأرقام اللي كتبتها، وبيتأكد مع المستشار قبل أي قرار.</small></div>';
     }
 
     function unitsFromText(text) {
