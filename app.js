@@ -77,7 +77,17 @@
         var out = [], i;
         for (i = 0; i < UNITS.length; i++) {
             if (REGION_OUT.test(UNITS[i].region || '')) continue;
-            if (hasPhotos(UNITS[i].project) || NO_PHOTO_REGIONS[regionLabel(UNITS[i].region)]) out.push(UNITS[i]);
+            if (hasPhotos(UNITS[i].project)) out.push(UNITS[i]);
+        }
+        return out;
+    }
+    // وحدات المناطق اللي مشاريعها من غير صور كتالوج — بتظهر في صفحة لوحدها
+    function noPhotoUnits() {
+        var out = [], i;
+        for (i = 0; i < UNITS.length; i++) {
+            if (REGION_OUT.test(UNITS[i].region || '')) continue;
+            if (hasPhotos(UNITS[i].project)) continue;
+            if (NO_PHOTO_REGIONS[regionLabel(UNITS[i].region)]) out.push(UNITS[i]);
         }
         return out;
     }
@@ -398,6 +408,11 @@
         for (k in projects) if (projects.hasOwnProperty(k)) projectCount++;
 
         document.getElementById('chips').innerHTML = chipsHtml(vis, regions);
+        var npLink = document.getElementById('npLink');
+        if (npLink) {
+            var npn = noPhotoUnits().length;
+            if (npn) npLink.innerHTML = 'وحدات من غير صور للمشروع (' + npn + ')';
+        }
         renderRegionSheet();
 
         var latest = '';
