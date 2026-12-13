@@ -646,7 +646,7 @@ body, .page { font-family: var(--font); }
 .chat-fab img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; display: block; }
 .chat-fab span { display: none; }
 .page { padding-bottom: 124px; }
-#unitPage .page { padding-bottom: 124px; }
+#unitPage .page { padding-bottom: 176px; }
 .hero-img-credit { display: none; }
 .hero-credit { margin: 10px 4px 0; font-size: 10.5px; color: var(--ink3); text-align: start; }
 .hero-credit { margin: 8px 4px 26px; }
@@ -732,6 +732,7 @@ table.pdf-specs th, table.pdf-specs td { border: 1px solid #e8e1d9; padding: 8px
 table.pdf-specs th { background: #f7f4f0; color: #6b625b; font-weight: 600; width: 21%; }
 table.pdf-specs td { font-weight: 600; }
 table.pdf-specs td.b { font-weight: 800; color: #241f1b; }
+table.pdf-specs th.fill, table.pdf-specs td.fill { border: 0; background: transparent; }
 
 table.pdf-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; }
 table.pdf-table th, table.pdf-table td { border-bottom: 1px solid #e8e1d9; padding: 5px 6px; font-size: 10.5px; text-align: right; }

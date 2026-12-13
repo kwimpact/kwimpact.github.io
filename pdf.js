@@ -51,13 +51,27 @@
             for (var i = 0; i < ph.length; i++) h += '<img src="./photos/' + esc(ph[i]) + '" alt="" />';
             h += '</div><p class="pdf-credit">صور من كتالوج المشروع</p>';
         }
-        h += '<h1>' + esc(orNone(u.project)) + '</h1>';
-        h += '<p class="pdf-sub">' + esc(orNone(u.developer)) + ' · ' + esc(orNone(u.region)) + '</p>';
-        h += '<div class="pdf-price"><span>يبدأ من</span><strong>' + esc(money(u.price)) + '</strong></div>';
+        var sub = [];
+        if (u.developer) sub.push(esc(u.developer));
+        if (u.region) sub.push(esc(u.region));
+        h += '<h1>' + esc(u.project || '') + '</h1>';
+        if (sub.length) h += '<p class="pdf-sub">' + sub.join(' · ') + '</p>';
+        if (u.price != null) h += '<div class="pdf-price"><span>يبدأ من</span><strong>' + esc(money(u.price)) + '</strong></div>';
+        var pairs = [
+            ['كود الوحدة', '<bdi>' + esc(u.code) + '</bdi>'],
+            ['المساحة', u.area ? nf(u.area) + ' متر' : ''],
+            ['نوع الوحدة', u.unitType || u.type ? esc(u.unitType || u.type) : ''],
+            ['حالة التسليم', u.deliveryStatus || u.delivery ? esc(u.deliveryStatus || u.delivery) : ''],
+            ['التسليم المتوقع', u.expected ? esc(fmtDate(u.expected)) : ''],
+            ['آخر تحديث للسعر', u.updated ? esc(fmtDate(u.updated)) : '']
+        ], live = [], k;
+        for (k = 0; k < pairs.length; k++) if (pairs[k][1]) live.push(pairs[k]);
         h += '<table class="pdf-specs"><tbody>';
-        h += '<tr>' + cell('كود الوحدة', '<bdi>' + esc(u.code) + '</bdi>', true) + cell('المساحة', u.area ? nf(u.area) + ' متر' : 'غير مذكور', true) + '</tr>';
-        h += '<tr>' + cell('نوع الوحدة', esc(orNone(u.unitType || u.type))) + cell('حالة التسليم', esc(orNone(u.deliveryStatus || u.delivery))) + '</tr>';
-        h += '<tr>' + cell('التسليم المتوقع', esc(u.expected ? fmtDate(u.expected) : 'غير مذكور')) + cell('آخر تحديث للسعر', esc(u.updated ? fmtDate(u.updated) : 'غير مذكور')) + '</tr>';
+        for (k = 0; k < live.length; k += 2) {
+            h += '<tr>' + cell(live[k][0], live[k][1], k < 2);
+            h += live[k + 1] ? cell(live[k + 1][0], live[k + 1][1]) : '<th class="fill"></th><td class="fill"></td>';
+            h += '</tr>';
+        }
         h += '</tbody></table>';
         h += '<div class="pdf-next"><b>الخطوة الجاية</b><p>لو حابب تعاين الوحدة أو تعرف خطط السداد المتاحة، كلّم فهمي على واتساب وابعت الكود <bdi>' + esc(u.code) + '</bdi>.</p></div>';
         h += foot('كود ' + orNone(u.code));
@@ -74,11 +88,11 @@
         for (var i = 0; i < items.length; i++) {
             var u = items[i];
             h += '<tr><td class="c"><bdi>' + esc(u.code) + '</bdi></td>' +
-                '<td>' + esc(orNone(u.project)) + '</td>' +
-                '<td>' + esc(orNone(u.region)) + '</td>' +
-                '<td>' + (u.area ? nf(u.area) + ' م²' : 'غير مذكور') + '</td>' +
-                '<td class="c p">' + esc(money(u.price)) + '</td>' +
-                '<td>' + esc(orNone(u.deliveryStatus || u.delivery)) + '</td></tr>';
+                '<td>' + esc(u.project || '') + '</td>' +
+                '<td>' + esc(u.region || '') + '</td>' +
+                '<td>' + (u.area ? nf(u.area) + ' م²' : '') + '</td>' +
+                '<td class="c p">' + (u.price == null ? '' : esc(money(u.price))) + '</td>' +
+                '<td>' + esc(u.deliveryStatus || u.delivery || '') + '</td></tr>';
         }
         h += '</tbody></table>';
         h += foot();

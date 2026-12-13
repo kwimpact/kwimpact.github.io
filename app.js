@@ -668,22 +668,32 @@
         for (i = 0; i < UNITS.length; i++) if (UNITS[i].code === code) u = UNITS[i];
         if (!u) return;
         var page = document.getElementById('unitPage');
+        var sub = [], specs = [
+            ['المساحة', u.area ? nf(u.area) + ' متر' : ''],
+            ['النوع', u.type ? esc(u.type) : ''],
+            ['كود الوحدة', '<bdi>' + esc(u.code) + '</bdi>'],
+            ['نوع الوحدة', u.unitType ? esc(u.unitType) : ''],
+            ['حالة التسليم', u.deliveryStatus ? esc(u.deliveryStatus) : ''],
+            ['التسليم المتوقع', u.expected ? esc(u.expected) : ''],
+            ['آخر تحديث', u.updated ? esc(fmtDate(u.updated)) : '']
+        ], specHtml = '', j;
+        if (u.developer) sub.push(esc(u.developer));
+        if (regionLabel(u.region)) sub.push(esc(regionLabel(u.region)));
+        for (j = 0; j < specs.length; j++) {
+            if (specs[j][1]) specHtml += '<div><dt>' + specs[j][0] + '</dt><dd>' + specs[j][1] + '</dd></div>';
+        }
+        var priceHtml = u.price == null ? '' :
+            '<div class="sheet-price"><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong>' +
+            (u.area ? '<span class="sheet-area">' + nf(u.area) + ' م²</span>' : '') + '</div>';
         page.innerHTML = '<div class="page"><div class="unit-page">' +
             '<div class="unit-bar"><button type="button" class="back" id="backBtn">رجوع للوحدات</button><span class="unit-bar-code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
             '<div class="sheet-media">' + galleryHtml(photosOf(u.project), u.project, true) + '</div>' +
             '<div class="sheet-body"><h2>' + esc(u.project) + '</h2>' +
-            '<p class="sheet-dev">' + esc(u.developer ? u.developer + ' · ' + regionLabel(u.region) : regionLabel(u.region)) + '</p>' +
-            '<div class="sheet-price"><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong>' +
-            '<span class="sheet-area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
+            (sub.length ? '<p class="sheet-dev">' + sub.join(' · ') + '</p>' : '') +
+            priceHtml +
             '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div>' +
-            '<dl class="specs"><div><dt>المساحة</dt><dd>' + (u.area ? nf(u.area) + ' متر' : 'غير مذكور') + '</dd></div>' +
-            '<div><dt>النوع</dt><dd>' + esc(u.type || 'غير مذكور') + '</dd></div>' +
-            '<div><dt>كود الوحدة</dt><dd><bdi>' + esc(u.code) + '</bdi></dd></div>' +
-            (u.unitType ? '<div><dt>نوع الوحدة</dt><dd>' + esc(u.unitType) + '</dd></div>' : '') +
-            (u.deliveryStatus ? '<div><dt>حالة التسليم</dt><dd>' + esc(u.deliveryStatus) + '</dd></div>' : '') +
-            (u.expected ? '<div><dt>التسليم المتوقع</dt><dd>' + esc(u.expected) + '</dd></div>' : '') +
-            '<div><dt>آخر تحديث</dt><dd>' + esc(fmtDate(u.updated)) + '</dd></div></dl>' +
-            '<p class="sheet-note">السعر المعروض هو أقل سعر متاح لنوع الوحدة ده، وبيتأكد مع المستشار قبل الحجز.</p>' +
+            '<dl class="specs">' + specHtml + '</dl>' +
+            (u.price == null ? '' : '<p class="sheet-note">السعر المعروض هو أقل سعر متاح لنوع الوحدة ده، وبيتأكد مع المستشار قبل الحجز.</p>') +
             '<div class="sheet-cta"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><button type="button" class="btn btn-secondary" data-pdf="1">تحميل PDF</button></div></div></div></div>';
         page.style.display = 'block';
         document.getElementById('mainWrap').style.display = 'none';
