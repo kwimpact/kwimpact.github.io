@@ -267,6 +267,61 @@
         return map;
     }
 
+    // ===== مجموعات المناطق =====
+    var REGION_GROUPS = [
+        { key: 'east', label: 'شرق القاهرة', test: /قاهرة|عاصمة|مستقبل|شروق|عبور|بدر|مدينتي/ },
+        { key: 'west', label: 'غرب القاهرة', test: /أكتوبر|اكتوبر|زايد/ },
+        { key: 'north', label: 'العلمين والساحل', test: /علمين|ساحل|حكمة|ضبعة|حنيش|عبد الرحمن|غزالة/ },
+        { key: 'sokhna', label: 'السخنة', test: /سخنة/ }
+    ];
+
+    function groupOf(region) {
+        for (var i = 0; i < REGION_GROUPS.length; i++) if (REGION_GROUPS[i].test.test(region)) return REGION_GROUPS[i];
+        return null;
+    }
+
+    function regionBuckets(regions, regionNames) {
+        var out = [], i, g, bucket, other = [];
+        for (i = 0; i < REGION_GROUPS.length; i++) out.push({ key: REGION_GROUPS[i].key, label: REGION_GROUPS[i].label, count: 0, regions: [] });
+        for (i = 0; i < regionNames.length; i++) {
+            var name = regionNames[i], gg = groupOf(name);
+            if (!gg) { other.push(name); continue; }
+            for (g = 0; g < out.length; g++) {
+                if (out[g].key === gg.key) {
+                    bucket = out[g];
+                    bucket.count += regions[name];
+                    bucket.regions.push(name);
+                    break;
+                }
+            }
+        }
+        if (other.length) {
+            var oc = 0;
+            for (i = 0; i < other.length; i++) oc += regions[other[i]];
+            out.push({ key: 'other', label: 'مناطق تانية', count: oc, regions: other });
+        }
+        return out;
+    }
+
+    function renderRegionSheet(groupKey) {
+        var vis = visibleUnits(), regions = {}, names = [], i;
+        for (i = 0; i < vis.length; i++) regions[vis[i].region] = (regions[vis[i].region] || 0) + 1;
+        for (var k in regions) if (regions.hasOwnProperty(k)) names.push(k);
+        names.sort(function (a, b) { return regions[b] - regions[a]; });
+        var buckets = regionBuckets(regions, names), html = '', b, j;
+        for (b = 0; b < buckets.length; b++) {
+            if (groupKey && buckets[b].key !== groupKey) continue;
+            if (!buckets[b].regions.length) continue;
+            html += '<div class="region-group-head">' + esc(buckets[b].label) + ' <b>' + buckets[b].count + '</b></div>';
+            var list = buckets[b].regions.slice();
+            list.sort(function (x, y) { return regions[y] - regions[x]; });
+            for (j = 0; j < list.length; j++) {
+                html += '<button type="button" class="region-item' + (list[j] === state.city ? ' is-on' : '') + '" data-city="' + esc(list[j]) + '"><span>' + esc(list[j]) + '</span><b>' + regions[list[j]] + '</b></button>';
+            }
+        }
+        document.getElementById('regionList').innerHTML = html;
+    }
+
     function renderHero() {
         var vis = visibleUnits();
         var regions = {}, projects = {}, i3;
@@ -285,24 +340,19 @@
         var selected = state.city;
         var picked = null, i2;
         for (i2 = 0; i2 < regionNames.length; i2++) if (regionNames[i2] === selected) picked = selected;
-        if (!picked) {
-            chips += '<button type="button" class="chip chip-on" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
-        } else {
-            chips += '<button type="button" class="chip" data-city="all">كل الوحدات</button>';
-            chips += '<button type="button" class="chip chip-on" data-city="' + esc(picked) + '">' + esc(picked) + ' <b>' + regions[picked] + '</b></button>';
+        var buckets = regionBuckets(regions, regionNames);
+        var selGroup = picked ? groupOf(picked) : null;
+        if (!picked) chips += '<button type="button" class="chip chip-on" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
+        else chips += '<button type="button" class="chip" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
+        for (i2 = 0; i2 < buckets.length; i2++) {
+            var bk = buckets[i2];
+            if (!bk.regions.length) continue;
+            var on = selGroup && selGroup.key === bk.key;
+            var lbl = (on && picked) ? (bk.label + ' · ' + picked) : bk.label;
+            chips += '<button type="button" class="chip' + (on ? ' chip-on' : '') + '" data-group="' + bk.key + '">' + esc(lbl) + ' <b>' + bk.count + '</b> ▾</button>';
         }
-        for (i2 = 0; i2 < regionNames.length && i2 < 4; i2++) {
-            if (regionNames[i2] === picked) continue;
-            chips += '<button type="button" class="chip" data-city="' + esc(regionNames[i2]) + '">' + esc(regionNames[i2]) + ' <b>' + regions[regionNames[i2]] + '</b></button>';
-        }
-        chips += '<button type="button" class="chip chip-more" id="moreRegions">باقي المناطق (' + regionNames.length + ') ▾</button>';
         document.getElementById('chips').innerHTML = chips;
-
-        var listHtml = '';
-        for (i2 = 0; i2 < regionNames.length; i2++) {
-            listHtml += '<button type="button" class="region-item' + (regionNames[i2] === selected ? ' is-on' : '') + '" data-city="' + esc(regionNames[i2]) + '"><span>' + esc(regionNames[i2]) + '</span><b>' + regions[regionNames[i2]] + '</b></button>';
-        }
-        document.getElementById('regionList').innerHTML = listHtml;
+        renderRegionSheet(null);
 
         var latest = '';
         for (var u = 0; u < UNITS.length; u++) if (UNITS[u].updated > latest) latest = UNITS[u].updated;
@@ -383,7 +433,22 @@
         var statusOptions = [{ value: 'all', label: 'كل حالات التسليم' }];
         for (var st in statuses) if (statuses.hasOwnProperty(st) && st) statusOptions.push({ value: st, label: st });
 
-        var html = pill('المشروع', 'project', projectOptions, state.project) +
+        var visF = visibleUnits(), regCount = {}, regNames = [], ri;
+        for (ri = 0; ri < visF.length; ri++) regCount[visF[ri].region] = (regCount[visF[ri].region] || 0) + 1;
+        for (var rk in regCount) if (regCount.hasOwnProperty(rk)) regNames.push(rk);
+        var rb = regionBuckets(regCount, regNames), regionHtml = '<label class="pill"><span>المنطقة</span><select data-key="city">';
+        regionHtml += '<option value="all"' + (state.city === 'all' ? ' selected' : '') + '>كل المناطق</option>';
+        for (ri = 0; ri < rb.length; ri++) {
+            if (!rb[ri].regions.length) continue;
+            regionHtml += '<optgroup label="' + esc(rb[ri].label) + '">';
+            var rlist = rb[ri].regions.slice().sort(function (x, y) { return regCount[y] - regCount[x]; });
+            for (var rj = 0; rj < rlist.length; rj++) {
+                regionHtml += '<option value="' + esc(rlist[rj]) + '"' + (rlist[rj] === state.city ? ' selected' : '') + '>' + esc(rlist[rj]) + ' (' + regCount[rlist[rj]] + ')</option>';
+            }
+            regionHtml += '</optgroup>';
+        }
+        regionHtml += '</select></label>';
+        var html = regionHtml + pill('المشروع', 'project', projectOptions, state.project) +
             (unitTypeOptions.length > 1 ? pill('نوع الوحدة', 'unitType', unitTypeOptions, state.unitType) : pill('النوع', 'type', typeOptions, state.type)) +
             (statusOptions.length > 1 ? pill('حالة التسليم', 'deliveryStatus', statusOptions, state.deliveryStatus) : '') +
             pill('المساحة', 'area', AREA_BUCKETS, state.area) +
@@ -611,10 +676,13 @@
         document.getElementById('q').oninput = function () { state.search = this.value; renderGrid(); };
 
         document.getElementById('chips').addEventListener('click', function (e) {
-            if (e.target && e.target.id === 'moreRegions') {
-                var sh = document.getElementById('regionSheet');
-                sh.style.display = (sh.style.display === 'none' || !sh.style.display) ? 'block' : 'none';
-            }
+            var t = e.target;
+            while (t && t !== this && !t.getAttribute('data-group')) t = t.parentNode;
+            if (!t || t === this) return;
+            var sh = document.getElementById('regionSheet');
+            var gk = t.getAttribute('data-group');
+            renderRegionSheet(gk);
+            sh.style.display = 'block';
         }, true);
 
         var rs = document.getElementById('regionSearch');
