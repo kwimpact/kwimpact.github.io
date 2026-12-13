@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>kw IMPACT Investments — وحدات جاهزة للاستلام</title>
+<meta name="description" content="وحدات سكنية جاهزة للاستلام في العاصمة الإدارية والقاهرة الجديدة والعلمين والساحل الشمالي، بأسعار «تبدأ من» وكود لكل وحدة." />
+<link rel="icon" href="data:," />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<div id="mainWrap">
+<div class="page">
+    <section class="hero">
+        <div class="brand">
+            <span class="brand-logo"><img src="./kw-impact.png" alt="kw IMPACT Investments" /></span>
+            <span class="brand-name">kw IMPACT Investments</span>
+        </div>
+        <h1>وحدات جاهزة للاستلام</h1>
+        <p class="hero-sub">العاصمة الإدارية والقاهرة الجديدة والعلمين والساحل الشمالي، بأسعار «تبدأ من» وكود لكل وحدة.</p>
+        <p class="hero-ready" id="heroReady">كل الوحدات استلام فوري</p>
+        <div class="search">
+            <input id="q" type="search" placeholder="ابحث بكود الوحدة أو المشروع" aria-label="ابحث بكود الوحدة أو المشروع" />
+        </div>
+        <div class="chips" id="chips"></div>
+        <a class="hero-cta" id="heroWa" href="#" target="_blank" rel="noreferrer">
+            <img src="./fahmy.jpg" alt="" />
+            <span>كلّم فهمي على واتساب</span>
+        </a>
+        <div class="hero-stats" id="stats"><span>بنحمّل الوحدات…</span></div>
+    </section>
+
+    <section class="sec" id="projectsSec">
+        <div class="sec-head"><h2>المشروعات</h2><span id="projCount"></span></div>
+        <div class="rail" id="rail"></div>
+    </section>
+
+    <section class="sec" id="unitsSec">
+        <div class="sec-head"><h2>الوحدات</h2><span id="unitCount"></span></div>
+        <div class="filterbar" id="filters"></div>
+        <div class="grid" id="grid"></div>
+        <div class="empty" id="empty" style="display:none"><p>مفيش وحدات مطابقة للفلتر ده.</p><button type="button" class="chip" id="resetEmpty">شيل الفلاتر</button></div>
+    </section>
+
+    <section class="sec" id="reelsSec">
+        <div class="sec-head"><h2>ريلز معلومات عقارية</h2><span id="reelCount"></span></div>
+        <p class="sec-sub">فيديوهات قصيرة بمعلومات تفيدك قبل ما تشتري.</p>
+        <div class="reels" id="reels"></div>
+    </section>
+
+    <footer class="foot">
+        <p>الأسعار المعروضة «تبدأ من» وبتتغير، وبتتأكد مع المستشار قبل الحجز. الصفحة للعرض بس، مفيش حجز ولا دفع منها.</p>
+        <p class="foot-brand">kw IMPACT Investments · كلّم فهمي على واتساب لأي استفسار.</p>
+    </footer>
+</div>
+</div>
+
+<div id="unitPage" style="display:none"></div>
+
+<div class="reel-modal" id="reelModal" style="display:none">
+    <div class="reel-modal-inner">
+        <button type="button" class="reel-close" id="reelClose" aria-label="اقفل">×</button>
+        <video id="reelVideo" controls playsinline webkit-playsinline preload="metadata"></video>
+        <p class="reel-title" id="reelTitle"></p>
+    </div>
+</div>
+
+<a class="chat-fab" id="chatFab" href="#" style="display:none">
+    <img src="./fahmy.jpg" alt="" /><span>كلّم فهمي</span>
+</a>
+
+<script src="./app.js"></script>
+</body>
+</html>

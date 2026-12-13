@@ -1,0 +1,546 @@
+(function () {
+    'use strict';
+
+    var WA_NUMBER = '201106682232';
+    var API = '/api/units';
+    var AR = { '\u0660': '0', '\u0661': '1', '\u0662': '2', '\u0663': '3', '\u0664': '4', '\u0665': '5', '\u0666': '6', '\u0667': '7', '\u0668': '8', '\u0669': '9' };
+
+    var PHOTOS = {
+        'entrada': ['entrada-1.jpg', 'entrada-2.jpg', 'entrada-3.jpg', 'entrada-4.jpg'],
+        'il mondo': ['ilmondo-1.jpg', 'ilmondo-2.jpg', 'ilmondo-3.jpg', 'ilmondo-4.jpg'],
+        'capital heights 1': ['capitalheights1-1.jpg', 'capitalheights1-2.jpg', 'capitalheights1-3.jpg', 'capitalheights1-4.jpg'],
+        'oia compound': ['oiacompound-1.jpg', 'oiacompound-2.jpg', 'oiacompound-3.jpg', 'oiacompound-4.jpg'],
+        'scenario': ['scenario-1.jpg', 'scenario-2.jpg', 'scenario-3.jpg', 'scenario-4.jpg'],
+        'bleu vert': ['bleuvert-1.jpg', 'bleuvert-2.jpg', 'bleuvert-3.jpg', 'bleuvert-4.jpg'],
+        'la vista city': ['lavistacity-1.jpg', 'lavistacity-2.jpg', 'lavistacity-3.jpg', 'lavistacity-4.jpg'],
+        'fifth square al marasem': ['fifthsquarealmarasem-1.jpg', 'fifthsquarealmarasem-2.jpg', 'fifthsquarealmarasem-3.jpg', 'fifthsquarealmarasem-4.jpg'],
+        '6ixty walk one new capital': ['6ixtywalkonenewcapital-1.jpg', '6ixtywalkonenewcapital-2.jpg', '6ixtywalkonenewcapital-3.jpg', '6ixtywalkonenewcapital-4.jpg'],
+        's1-taval': ['s1taval-1.jpg', 's1taval-2.jpg', 's1taval-3.jpg', 's1taval-4.jpg'],
+        'midtown new capital villa': ['midtownnewcapitalvilla-1.jpg', 'midtownnewcapitalvilla-2.jpg', 'midtownnewcapitalvilla-3.jpg', 'midtownnewcapitalvilla-4.jpg'],
+        'downtown new alamein': ['downtownnewalamein-1.jpg'],
+        'hacienda heneish': ['haciendaheneish-1.jpg']
+    };
+
+    var PRICE_BUCKETS = [
+        { value: 'all', label: 'كل الأسعار', min: 0, max: Infinity },
+        { value: 'p1', label: 'أقل من 5 مليون', min: 0, max: 5000000 },
+        { value: 'p2', label: 'من 5 لـ 8 مليون', min: 5000000, max: 8000000 },
+        { value: 'p3', label: 'من 8 لـ 12 مليون', min: 8000000, max: 12000000 },
+        { value: 'p4', label: 'من 12 لـ 20 مليون', min: 12000000, max: 20000000 },
+        { value: 'p5', label: 'أكتر من 20 مليون', min: 20000000, max: Infinity }
+    ];
+    var AREA_BUCKETS = [
+        { value: 'all', label: 'كل المساحات', min: 0, max: Infinity },
+        { value: 'a1', label: 'حتى 100 متر', min: 0, max: 101 },
+        { value: 'a2', label: 'من 101 لـ 150 متر', min: 101, max: 151 },
+        { value: 'a3', label: 'من 151 لـ 250 متر', min: 151, max: 251 },
+        { value: 'a4', label: 'أكتر من 250 متر', min: 251, max: Infinity }
+    ];
+
+    var state = { search: '', city: 'all', project: 'all', type: 'all', unitType: 'all', deliveryStatus: 'all', price: 'all', area: 'all', sort: 'pa' };
+    var UNITS = [];
+
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function clean(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, ''); }
+    function toEn(v) {
+        return String(v == null ? '' : v).replace(/[\u0660-\u0669\u06f0-\u06f9]/g, function (d) { return AR[d] || d; });
+    }
+    function num(v) {
+        var t = toEn(v).replace(/[^\d.\-]/g, '');
+        if (!t) return null;
+        var n = parseFloat(t);
+        return isFinite(n) ? n : null;
+    }
+    function nf(n) { return n == null ? '' : String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+    function money(n) { return n == null ? 'غير مذكور' : nf(n) + ' ج.م'; }
+    function norm(v) {
+        return clean(v).replace(/[\u064B-\u0652]/g, '').replace(/[\u0623\u0625\u0622]/g, '\u0627').replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647').toLowerCase();
+    }
+    function cityOf(region) {
+        if (region.indexOf('العاصمة') >= 0) return 'العاصمة الإدارية';
+        if (region.indexOf('القاهرة الجديدة') >= 0 || region.indexOf('التجمع') >= 0) return 'القاهرة الجديدة';
+        return 'غير محدد';
+    }
+    function photosOf(project) { return PHOTOS[norm(project)] || []; }
+
+    var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+    function fmtDate(v) {
+        var m = String(v || '').match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (!m) return clean(v) || 'غير مذكور';
+        return Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1];
+    }
+
+
+    function parseCsv(text) {
+        var rows = [], row = [], field = '', i, ch, q = false;
+        text = String(text).replace(/^\uFEFF/, '');
+        for (i = 0; i < text.length; i++) {
+            ch = text.charAt(i);
+            if (q) {
+                if (ch === '"') { if (text.charAt(i + 1) === '"') { field += '"'; i++; } else { q = false; } }
+                else field += ch;
+            } else if (ch === '"') q = true;
+            else if (ch === ',') { row.push(field); field = ''; }
+            else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+            else if (ch !== '\r') field += ch;
+        }
+        if (field.length || row.length) { row.push(field); rows.push(row); }
+        return rows;
+    }
+
+    function mapRows(rows) {
+        var headerAt = -1, i, j, header, idx = {}, out = [];
+        for (i = 0; i < rows.length; i++) {
+            for (j = 0; j < rows[i].length; j++) {
+                if (String(rows[i][j]).indexOf('كود الوحدة') >= 0) { headerAt = i; break; }
+            }
+            if (headerAt >= 0) break;
+        }
+        if (headerAt < 0) return out;
+        header = rows[headerAt];
+        function find(fn) { for (var k = 0; k < header.length; k++) { if (fn(clean(header[k]))) return k; } return -1; }
+        idx.code = find(function (h) { return h.indexOf('كود') >= 0; });
+        idx.project = find(function (h) { return h.indexOf('المشروع') >= 0; });
+        idx.developer = find(function (h) { return h.indexOf('المطور') >= 0; });
+        idx.region = find(function (h) { return h.indexOf('المنطقة') >= 0; });
+        idx.type = find(function (h) { return h.indexOf('النوع') >= 0; });
+        idx.area = find(function (h) { return h.indexOf('المساحة') >= 0; });
+        idx.price = find(function (h) { return h.indexOf('السعر') >= 0 && h.indexOf('المتر') < 0; });
+        idx.delivery = find(function (h) { return h.indexOf('استلام') >= 0; });
+        idx.updated = find(function (h) { return h.indexOf('تحديث') >= 0; });
+        idx.unitType = find(function (h) { return h.indexOf('نوع الوحدة') >= 0; });
+        idx.deliveryStatus = find(function (h) { return h.indexOf('حالة التسليم') >= 0; });
+        idx.expected = find(function (h) { return h.indexOf('التسليم المتوقع') >= 0 || h.indexOf('تسليم متوقع') >= 0; });
+
+        for (i = headerAt + 1; i < rows.length; i++) {
+            var r = rows[i], cell = function (k) { return (k >= 0 && k < r.length) ? clean(r[k]) : ''; };
+            var code = cell(idx.code);
+            if (!code) continue;
+            var m = code.match(/^([A-Za-z]+)[\s_\-]*(\d+)$/);
+            var region = cell(idx.region);
+            out.push({
+                code: m ? 'KW-' + m[2] : code,
+                project: cell(idx.project) || 'غير مذكور',
+                developer: cell(idx.developer),
+                region: region || 'غير مذكور',
+                city: cityOf(region),
+                type: cell(idx.type),
+                area: num(cell(idx.area)),
+                price: num(cell(idx.price)),
+                delivery: cell(idx.delivery),
+                unitType: cell(idx.unitType),
+                deliveryStatus: cell(idx.deliveryStatus),
+                expected: cell(idx.expected),
+                updated: cell(idx.updated)
+            });
+        }
+        return out;
+    }
+
+    function waLink(unit) {
+        var parts = ['أهلاً فهمي، مهتم بوحدة كود ' + unit.code, 'في ' + unit.project];
+        if (unit.area) parts.push('— ' + nf(unit.area) + ' متر');
+        if (unit.price) parts.push('— تبدأ من ' + nf(unit.price) + ' ج.م');
+        parts.push('ممكن تأكيد التوفر والتفاصيل؟');
+        return 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(parts.join(' '));
+    }
+
+    function galleryHtml(images, alt, tall) {
+        if (!images.length) {
+            return '<div class="gal' + (tall ? ' gal-tall' : '') + ' gal-empty"><span>صور المشروع هتتضاف قريب</span></div>';
+        }
+        var html = '<div class="gal' + (tall ? ' gal-tall' : '') + '"><div class="gal-track">';
+        for (var i = 0; i < images.length; i++) {
+            html += '<img src="./photos/' + images[i] + '" alt="' + esc(alt) + '" loading="lazy" />';
+        }
+        html += '</div><div class="gal-dots">';
+        for (var d = 0; d < images.length; d++) html += '<span class="dot' + (d === 0 ? ' dot-on' : '') + '"></span>';
+        html += '</div></div>';
+        html += '<p class="gal-note">صور من كتالوج المشروع</p>';
+        return html;
+    }
+
+    function filtered() {
+        var pb = null, ab = null, i;
+        for (i = 0; i < PRICE_BUCKETS.length; i++) if (PRICE_BUCKETS[i].value === state.price) pb = PRICE_BUCKETS[i];
+        for (i = 0; i < AREA_BUCKETS.length; i++) if (AREA_BUCKETS[i].value === state.area) ab = AREA_BUCKETS[i];
+        var needle = norm(state.search);
+        var list = [];
+        for (i = 0; i < UNITS.length; i++) {
+            var u = UNITS[i];
+            if (state.city !== 'all' && u.region !== state.city) continue;
+            if (state.project !== 'all' && u.project !== state.project) continue;
+            if (state.type !== 'all' && u.type !== state.type) continue;
+            if (state.unitType !== 'all' && u.unitType !== state.unitType) continue;
+            if (state.deliveryStatus !== 'all' && u.deliveryStatus !== state.deliveryStatus) continue;
+            if (pb && u.price != null && (u.price < pb.min || u.price >= pb.max)) continue;
+            if (ab && u.area != null && (u.area < ab.min || u.area >= ab.max)) continue;
+            if (needle) {
+                var hay = norm(u.code + ' ' + u.project + ' ' + u.developer + ' ' + u.region);
+                if (hay.indexOf(needle) < 0) continue;
+            }
+            list.push(u);
+        }
+        list.sort(function (a, b) {
+            if (state.sort === 'pa') return (a.price == null ? Infinity : a.price) - (b.price == null ? Infinity : b.price);
+            if (state.sort === 'pd') return (b.price == null ? -1 : b.price) - (a.price == null ? -1 : a.price);
+            if (state.sort === 'aa') return (a.area == null ? Infinity : a.area) - (b.area == null ? Infinity : b.area);
+            return (b.area == null ? -1 : b.area) - (a.area == null ? -1 : a.area);
+        });
+        return list;
+    }
+
+    function countBy(fn) {
+        var map = {}, i, k;
+        for (i = 0; i < UNITS.length; i++) { k = fn(UNITS[i]); map[k] = (map[k] || 0) + 1; }
+        return map;
+    }
+
+    function renderHero() {
+        var regions = countBy(function (u) { return u.region; });
+        var projects = countBy(function (u) { return u.project; });
+        var projectCount = 0, k;
+        for (k in projects) if (projects.hasOwnProperty(k)) projectCount++;
+
+        var chips = '<button type="button" class="chip' + (state.city === 'all' ? ' chip-on' : '') + '" data-city="all">كل المناطق <b>' + UNITS.length + '</b></button>';
+        var regionNames = [];
+        for (k in regions) if (regions.hasOwnProperty(k)) regionNames.push(k);
+        regionNames.sort(function (a, b) { return regions[b] - regions[a]; });
+        for (var i = 0; i < regionNames.length; i++) {
+            chips += '<button type="button" class="chip' + (state.city === regionNames[i] ? ' chip-on' : '') + '" data-city="' + esc(regionNames[i]) + '">' + esc(regionNames[i]) + ' <b>' + regions[regionNames[i]] + '</b></button>';
+        }
+        document.getElementById('chips').innerHTML = chips;
+
+        var latest = '';
+        for (var u = 0; u < UNITS.length; u++) if (UNITS[u].updated > latest) latest = UNITS[u].updated;
+        var readyEl = document.getElementById('heroReady');
+        var st = countBy(function (u) { return u.deliveryStatus || ''; });
+        var readyCount = 0, soonCount = 0, otherCount = 0, key;
+        for (key in st) if (st.hasOwnProperty(key)) {
+            if (key.indexOf('فوري') >= 0) readyCount += st[key];
+            else if (key) soonCount += st[key];
+            else otherCount += st[key];
+        }
+        if (readyEl) {
+            if (!soonCount) readyEl.innerHTML = 'كل الوحدات استلام فوري';
+            else readyEl.innerHTML = (readyCount ? readyCount + ' وحدة استلام فوري · ' : '') + soonCount + ' وحدة قريب الاستلام';
+        }
+
+        document.getElementById('stats').innerHTML = '<span>' + UNITS.length + ' وحدة</span><span>' + projectCount + ' مشروع</span>' + (latest ? '<span>آخر تحديث ' + esc(fmtDate(latest)) + '</span>' : '');
+        document.getElementById('projCount').textContent = projectCount + ' مشروع';
+        document.getElementById('unitCount').textContent = UNITS.length + ' وحدة';
+    }
+
+    function renderRail() {
+        var seen = {}, names = [], i;
+        for (i = 0; i < UNITS.length; i++) { if (!seen[UNITS[i].project]) { seen[UNITS[i].project] = 1; names.push(UNITS[i].project); } }
+        var html = '';
+        for (i = 0; i < names.length; i++) {
+            var name = names[i], count = 0, min = null, dev = '';
+            for (var j = 0; j < UNITS.length; j++) {
+                if (UNITS[j].project !== name) continue;
+                count++;
+                dev = dev || UNITS[j].developer;
+                if (UNITS[j].price != null && (min == null || UNITS[j].price < min)) min = UNITS[j].price;
+            }
+            html += '<article class="proj">' + galleryHtml(photosOf(name), name, false) +
+                '<div class="proj-body"><h3>' + esc(name) + '</h3><p class="proj-dev">' + esc(dev || 'غير مذكور') + '</p>' +
+                '<div class="proj-foot"><span class="proj-count">' + count + ' وحدة</span>' +
+                (min != null ? '<span class="proj-from">تبدأ من <strong>' + nf(min) + ' ج.م</strong></span>' : '') + '</div>' +
+                '<button type="button" class="chip" data-project="' + esc(name) + '">شوف وحدات المشروع</button></div></article>';
+        }
+        document.getElementById('rail').innerHTML = html;
+    }
+
+    function pill(label, key, options, current) {
+        var html = '<label class="pill"><span>' + esc(label) + '</span><select data-key="' + key + '">';
+        for (var i = 0; i < options.length; i++) {
+            html += '<option value="' + esc(options[i].value) + '"' + (options[i].value === current ? ' selected' : '') + '>' + esc(options[i].label) + '</option>';
+        }
+        return html + '</select></label>';
+    }
+
+    function renderFilters() {
+        var types = countBy(function (u) { return u.type; });
+        var typeOptions = [{ value: 'all', label: 'كل الأنواع' }];
+        for (var t in types) if (types.hasOwnProperty(t)) typeOptions.push({ value: t, label: t });
+
+        var projects = countBy(function (u) { return u.project; });
+        var projectOptions = [{ value: 'all', label: 'كل المشاريع' }];
+        for (var p in projects) if (projects.hasOwnProperty(p)) projectOptions.push({ value: p, label: p });
+
+        var unitTypes = countBy(function (u) { return u.unitType || ''; });
+        var unitTypeOptions = [{ value: 'all', label: 'كل أنواع الوحدات' }];
+        for (var ut in unitTypes) if (unitTypes.hasOwnProperty(ut) && ut) unitTypeOptions.push({ value: ut, label: ut });
+
+        var statuses = countBy(function (u) { return u.deliveryStatus || ''; });
+        var statusOptions = [{ value: 'all', label: 'كل حالات التسليم' }];
+        for (var st in statuses) if (statuses.hasOwnProperty(st) && st) statusOptions.push({ value: st, label: st });
+
+        var html = pill('المشروع', 'project', projectOptions, state.project) +
+            (unitTypeOptions.length > 1 ? pill('نوع الوحدة', 'unitType', unitTypeOptions, state.unitType) : '') +
+            pill('النوع', 'type', typeOptions, state.type) +
+            (statusOptions.length > 1 ? pill('حالة التسليم', 'deliveryStatus', statusOptions, state.deliveryStatus) : '') +
+            pill('المساحة', 'area', AREA_BUCKETS, state.area) +
+            pill('السعر', 'price', PRICE_BUCKETS, state.price) +
+            pill('الترتيب', 'sort', [
+                { value: 'pa', label: 'الأرخص أولاً' },
+                { value: 'pd', label: 'الأغلى أولاً' },
+                { value: 'aa', label: 'الأصغر مساحة' },
+                { value: 'ad', label: 'الأكبر مساحة' }
+            ], state.sort);
+        document.getElementById('filters').innerHTML = html;
+    }
+
+    function cardHtml(u) {
+        return '<article class="card" data-code="' + esc(u.code) + '">' +
+                '<div class="card-media">' + galleryHtml(photosOf(u.project), u.project, false) + '</div>' +
+                '<div class="card-body"><div class="card-head"><h3>' + esc(u.project) + '</h3><span class="code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
+                '<p class="card-dev">' + esc(u.developer ? u.developer + ' · ' + u.region : u.region) + '</p>' +
+                '<div class="card-price"><span><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong></span>' +
+                '<span class="area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
+                '<div class="card-actions"><button type="button" class="btn btn-secondary btn-compact" data-open="' + esc(u.code) + '">التفاصيل</button>' +
+                '<a class="btn btn-primary btn-compact" href="' + waLink(u) + '" target="_blank" rel="noreferrer">واتساب</a></div></div></article>';
+    }
+
+    function renderGrid() {
+        var list = filtered(), html = '', i;
+        var groups = {}, order = [], g;
+        for (i = 0; i < list.length; i++) {
+            g = list[i].deliveryStatus || '';
+            if (!groups[g]) { groups[g] = []; order.push(g); }
+            groups[g].push(list[i]);
+        }
+        var showHeaders = order.length > 1;
+        order.sort(function (a, b) {
+            if (a.indexOf('فوري') >= 0) return -1;
+            if (b.indexOf('فوري') >= 0) return 1;
+            return 0;
+        });
+        for (var k = 0; k < order.length; k++) {
+            if (showHeaders) {
+                html += '<div class="grid-head"><h3>' + esc(order[k] || 'وحدات') + '</h3><span>' + groups[order[k]].length + ' وحدة</span></div>';
+            }
+            for (i = 0; i < groups[order[k]].length; i++) html += cardHtml(groups[order[k]][i]);
+        }
+        document.getElementById('grid').innerHTML = html;
+        document.getElementById('empty').style.display = list.length ? 'none' : 'block';
+    }
+
+    function showUnit(code) {
+        var u = null, i;
+        for (i = 0; i < UNITS.length; i++) if (UNITS[i].code === code) u = UNITS[i];
+        if (!u) return;
+        var page = document.getElementById('unitPage');
+        page.innerHTML = '<div class="page"><div class="unit-page">' +
+            '<div class="unit-bar"><button type="button" class="back" id="backBtn">رجوع للوحدات</button><span class="unit-bar-code"><bdi>' + esc(u.code) + '</bdi></span></div>' +
+            '<div class="sheet-media">' + galleryHtml(photosOf(u.project), u.project, true) + '</div>' +
+            '<div class="sheet-body"><h2>' + esc(u.project) + '</h2>' +
+            '<p class="sheet-dev">' + esc(u.developer ? u.developer + ' · ' + u.region : u.region) + '</p>' +
+            '<div class="sheet-price"><span class="from">تبدأ من</span><strong>' + money(u.price) + '</strong>' +
+            '<span class="sheet-area">' + (u.area ? nf(u.area) + ' م²' : 'المساحة غير مذكورة') + '</span></div>' +
+            '<div class="sheet-cta sheet-cta-top"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>' +
+            '<dl class="specs"><div><dt>المساحة</dt><dd>' + (u.area ? nf(u.area) + ' متر' : 'غير مذكور') + '</dd></div>' +
+            '<div><dt>النوع</dt><dd>' + esc(u.type || 'غير مذكور') + '</dd></div>' +
+            '<div><dt>كود الوحدة</dt><dd><bdi>' + esc(u.code) + '</bdi></dd></div>' +
+            (u.unitType ? '<div><dt>نوع الوحدة</dt><dd>' + esc(u.unitType) + '</dd></div>' : '') +
+            (u.deliveryStatus ? '<div><dt>حالة التسليم</dt><dd>' + esc(u.deliveryStatus) + '</dd></div>' : '') +
+            (u.expected ? '<div><dt>التسليم المتوقع</dt><dd>' + esc(u.expected) + '</dd></div>' : '') +
+            '<div><dt>آخر تحديث</dt><dd>' + esc(fmtDate(u.updated)) + '</dd></div></dl>' +
+            '<p class="sheet-note">السعر المعروض هو أقل سعر متاح لنوع الوحدة ده، وبيتأكد مع المستشار قبل الحجز.</p>' +
+            '<div class="sheet-cta"><a class="btn btn-primary" href="' + waLink(u) + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a><a class="btn btn-secondary" href="./sheet.html?code=' + encodeURIComponent(u.code) + '">حمّل ورقة الوحدة PDF</a></div></div></div></div>';
+        page.style.display = 'block';
+        document.getElementById('mainWrap').style.display = 'none';
+        window.scrollTo(0, 0);
+        document.getElementById('backBtn').onclick = function () {
+            page.style.display = 'none';
+            page.innerHTML = '';
+            document.getElementById('mainWrap').style.display = '';
+            window.scrollTo(0, 0);
+        };
+    }
+
+    function bind() {
+        var rc = document.getElementById('reelClose');
+        if (rc) rc.onclick = closeReel;
+        var rm = document.getElementById('reelModal');
+        if (rm) rm.onclick = function (e) { if (e.target === rm) closeReel(); };
+
+        document.getElementById('q').oninput = function () { state.search = this.value; renderGrid(); };
+        document.getElementById('chips').onclick = function (e) {
+            var t = e.target;
+            while (t && t !== this && !t.getAttribute('data-city')) t = t.parentNode;
+            if (!t || t === this) return;
+            state.city = t.getAttribute('data-city');
+            renderHero(); renderGrid();
+        };
+        document.getElementById('rail').onclick = function (e) {
+            var t = e.target;
+            while (t && t !== this && !t.getAttribute('data-project')) t = t.parentNode;
+            if (!t || t === this) return;
+            state.project = t.getAttribute('data-project');
+            renderFilters(); renderGrid();
+            document.getElementById('unitsSec').scrollIntoView(true);
+        };
+        document.getElementById('filters').onchange = function (e) {
+            var key = e.target.getAttribute('data-key');
+            if (!key) return;
+            state[key] = e.target.value;
+            renderGrid();
+        };
+        document.getElementById('grid').onclick = function (e) {
+            var t = e.target;
+            while (t && t !== this && !t.getAttribute('data-open')) t = t.parentNode;
+            if (!t || t === this) return;
+            showUnit(t.getAttribute('data-open'));
+        };
+        document.getElementById('resetEmpty').onclick = function () {
+            state = { search: '', city: 'all', project: 'all', type: 'all', unitType: 'all', deliveryStatus: 'all', price: 'all', area: 'all', sort: 'pa' };
+            document.getElementById('q').value = '';
+            renderHero(); renderFilters(); renderGrid();
+        };
+        document.getElementById('heroWa').href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent('أهلاً فهمي، عايز أعرف تفاصيل الوحدات الجاهزة للاستلام.');
+    }
+
+    function showError(msg) {
+        document.getElementById('stats').innerHTML = '<span>' + esc(msg) + '</span>';
+        document.getElementById('grid').innerHTML = '<div class="empty"><p>' + esc(msg) + '</p><a class="chip" href="https://wa.me/' + WA_NUMBER + '" target="_blank" rel="noreferrer">كلّم فهمي على واتساب</a></div>';
+    }
+
+    function load() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', API + '?t=' + new Date().getTime(), true);
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    UNITS = mapRows(parseCsv(xhr.responseText));
+                    if (!UNITS.length) { showError('مفيش وحدات في الشيت دلوقتي.'); return; }
+                    renderHero(); renderRail(); renderFilters(); renderGrid();
+                    deepLink();
+                } catch (err) { showError('مقدرناش نقرا بيانات الوحدات. جرّب تحدّث الصفحة.'); }
+            } else {
+                loadDirect();
+            }
+        };
+        xhr.onerror = function () { loadDirect(); };
+        xhr.send(null);
+    }
+
+    // لو مفيش سيرفر (زي GitHub Pages) بنجيب الشيت من جوجل على طول
+    function loadDirect() {
+        var url = 'https://docs.google.com/spreadsheets/d/1j0K7nmOWTy7ksXPr90FdlRFHppCK2do3XCLyboI2g_0/gviz/tq?gid=1609579058&tqx=out:csv&t=' + new Date().getTime();
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    UNITS = mapRows(parseCsv(xhr.responseText));
+                    if (!UNITS.length) { showError('مفيش وحدات في الشيت دلوقتي.'); return; }
+                    renderHero(); renderRail(); renderFilters(); renderGrid();
+                    deepLink();
+                } catch (err) { showError('مقدرناش نقرا بيانات الوحدات. جرّب تحدّث الصفحة.'); }
+            } else {
+                showError('البيانات مش راجعة دلوقتي. جرّب تحدّث الصفحة أو كلّم فهمي على واتساب.');
+            }
+        };
+        xhr.onerror = function () { showError('البيانات مش راجعة دلوقتي. جرّب تحدّث الصفحة أو كلّم فهمي على واتساب.'); };
+        xhr.send(null);
+    }
+
+    function deepLink() {
+        var want = String(window.location.search || '').match(/[?&]unit=([^&]+)/);
+        if (!want) return;
+        var code = decodeURIComponent(want[1]), k;
+        for (k = 0; k < UNITS.length; k++) {
+            if (UNITS[k].code === code || UNITS[k].code.replace(/[^0-9]/g, '') === code.replace(/[^0-9]/g, '')) { showUnit(UNITS[k].code); return; }
+        }
+    }
+
+
+    // ===== ريلز معلومات عقارية =====
+    var REELS = [];
+
+    function reelCard(r, idx) {
+        var soon = !r.video;
+        var h = '<button type="button" class="reel' + (soon ? ' is-soon' : '') + '" data-i="' + idx + '">';
+        h += '<span class="reel-thumb" style="' + (r.poster ? "background-image:url('" + esc(r.poster) + "')" : '') + '">';
+        h += '<span class="play">' + (soon ? '…' : '&#9654;') + '</span>';
+        if (r.seconds) h += '<span class="badge">' + esc(r.seconds) + ' ث</span>';
+        h += '</span><span class="reel-cap">' + esc(r.title || 'ريل جديد') + '</span></button>';
+        return h;
+    }
+
+    function renderReels() {
+        var box = document.getElementById('reels');
+        if (!box) return;
+        var html = '', i;
+        if (REELS.length) {
+            for (i = 0; i < REELS.length; i++) html += reelCard(REELS[i], i);
+        } else {
+            var soon = [
+                { title: 'إزاي تقرا كود الوحدة والسعر «يبدأ من»' },
+                { title: 'فرق الاستلام الفوري عن قريب الاستلام' },
+                { title: 'حاجات تسأل عليها قبل ما تحجز' }
+            ];
+            for (i = 0; i < soon.length; i++) html += reelCard(soon[i], -1);
+        }
+        box.innerHTML = html;
+        var count = document.getElementById('reelCount');
+        if (count) count.innerHTML = REELS.length ? REELS.length + ' فيديو' : 'قريب';
+        for (i = 0; i < box.childNodes.length; i++) {
+            box.childNodes[i].onclick = function () {
+                var k = parseInt(this.getAttribute('data-i'), 10);
+                if (k < 0 || !REELS[k]) return;
+                openReel(k);
+            };
+        }
+    }
+
+    function openReel(k) {
+        var r = REELS[k];
+        var modal = document.getElementById('reelModal');
+        var video = document.getElementById('reelVideo');
+        document.getElementById('reelTitle').innerHTML = esc(r.title || '');
+        video.src = r.video;
+        if (r.poster) video.setAttribute('poster', r.poster);
+        modal.style.display = 'flex';
+        try { video.play(); } catch (e) { }
+    }
+
+    function closeReel() {
+        var modal = document.getElementById('reelModal');
+        var video = document.getElementById('reelVideo');
+        modal.style.display = 'none';
+        try { video.pause(); } catch (e) { }
+        video.removeAttribute('src');
+    }
+
+    function loadReels() {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', './reels.json?t=' + new Date().getTime(), true);
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState !== 4) return;
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    var data = JSON.parse(xhr.responseText);
+                    REELS = (data && data.reels) ? data.reels : [];
+                } catch (e) { REELS = []; }
+            }
+            renderReels();
+        };
+        xhr.send(null);
+    }
+
+    function start() {
+        bind();
+        loadReels();
+        load();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();
