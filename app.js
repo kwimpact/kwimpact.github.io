@@ -1517,7 +1517,7 @@
 
     function loadKB() {
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', './kb/fahmy_kb.json?v=7', true);
+        xhr.open('GET', './kb/fahmy_kb.json?v=8', true);
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== 4) return;
             if (xhr.status >= 200 && xhr.status < 300) {
