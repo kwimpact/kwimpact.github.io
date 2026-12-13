@@ -1249,37 +1249,6 @@
         xhr.send(JSON.stringify({ q: q, context: chatContext(), origin: 'kwimpact.github.io' }));
     }
 
-    var CHAT_STARTERS = [
-        'عايز شقة استلام فوري في التجمع',
-        'يعني إيه وديعة صيانة؟',
-        'إزاي أحسب العائد الإيجاري؟',
-        'احسبلي ROI لوحدة بـ ٦ مليون وإيجارها ٣٠ ألف في الشهر'
-    ];
-
-    function chatChips() {
-        var body = document.getElementById('chatBody');
-        var wrap = document.createElement('div');
-        wrap.className = 'chat-starters';
-        wrap.id = 'chatStarters';
-        var html = '', i;
-        for (i = 0; i < CHAT_STARTERS.length; i++) {
-            html += '<button type="button" class="chat-chip" data-ask="' + esc(CHAT_STARTERS[i]) + '">' + esc(CHAT_STARTERS[i]) + '</button>';
-        }
-        wrap.innerHTML = html;
-        body.appendChild(wrap);
-        body.scrollTop = body.scrollHeight;
-        wrap.onclick = function (e) {
-            var t = e.target;
-            while (t && t !== wrap && !t.getAttribute('data-ask')) t = t.parentNode;
-            if (!t || t === wrap) return;
-            var q = t.getAttribute('data-ask');
-            var inp = document.getElementById('chatInput');
-            inp.value = q;
-            var f = document.getElementById('chatForm');
-            if (f.onsubmit) f.onsubmit({ preventDefault: function () { } });
-        };
-    }
-
     function chatAdd(text, who) {
         var body = document.getElementById('chatBody');
         var d = document.createElement('div');
@@ -1506,7 +1475,6 @@
         if (!chatStarted) {
             chatStarted = true;
             chatAdd(CHAT_WELCOME, 'bot');
-            chatChips();
         }
         var inp = document.getElementById('chatInput');
         if (prefill) { inp.value = prefill; }
@@ -1650,8 +1618,6 @@
             var inp = document.getElementById('chatInput');
             var q = clean(inp.value);
             if (!q) return;
-            var starters = document.getElementById('chatStarters');
-            if (starters) starters.parentNode.removeChild(starters);
             chatAdd(esc(q), 'me');
             inp.value = '';
             var roi = roiAnswer(q);
