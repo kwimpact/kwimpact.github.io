@@ -270,55 +270,35 @@
         return map;
     }
 
-    // ===== مجموعات المناطق =====
-    var REGION_GROUPS = [
-        { key: 'east', label: 'شرق القاهرة', test: /تجمع|قاهرة|عاصمة|مستقبل|شروق/ },
-        { key: 'west', label: 'غرب القاهرة', test: /زايد|أكتوبر|اكتوبر/ },
-        { key: 'north', label: 'العلمين والساحل', test: /علمين|ساحل|حكمة/ },
-        { key: 'sokhna', label: 'السخنة', test: /سخنة/ }
-    ];
+    // ===== المناطق: كل منطقة لوحدها بالترتيب المطلوب =====
+    var REGION_ORDER = ['العاصمة الإدارية', 'التجمع الخامس', 'الشروق', 'المستقبل', 'الشيخ زايد', '٦ أكتوبر', 'نيو زايد', 'العلمين', 'السخنة', 'الساحل الشمالي'];
+
+    function regionRank(label) {
+        for (var i = 0; i < REGION_ORDER.length; i++) if (REGION_ORDER[i] === label) return i;
+        return REGION_ORDER.length;
+    }
+
+    function sortRegions(names) {
+        var a = names.slice();
+        a.sort(function (x, y) { return regionRank(x) - regionRank(y); });
+        return a;
+    }
 
     var REGION_OUT = /مدينتي|العبور|بدر/;
 
     function regionLabel(raw) {
         var r = String(raw || '');
         if (/عاصمة/.test(r)) return 'العاصمة الإدارية';
-        if (/قاهرة|تجمع|مستقبل|مستثمرين|شويفات|لوتس|جولدن/.test(r)) return 'التجمع الخامس';
-        if (/علمين/.test(r)) return 'العلمين الجديدة';
-        if (/ساحل|حكمة|ضبعة|حنيش|عبد الرحمن|غزالة/.test(r)) return 'الساحل الشمالي';
-        if (/سخنة/.test(r)) return 'السخنة والعين السخنة';
+        if (/مستقبل/.test(r)) return 'المستقبل';
+        if (/شروق/.test(r)) return 'الشروق';
+        if (/حدائق/.test(r)) return 'نيو زايد';
         if (/زايد/.test(r)) return 'الشيخ زايد';
-        if (/حدائق/.test(r)) return 'حدائق أكتوبر';
         if (/أكتوبر|اكتوبر/.test(r)) return '٦ أكتوبر';
+        if (/علمين/.test(r)) return 'العلمين';
+        if (/سخنة/.test(r)) return 'السخنة';
+        if (/ساحل|حكمة|ضبعة|حنيش|عبد الرحمن|غزالة/.test(r)) return 'الساحل الشمالي';
+        if (/تجمع|قاهرة|مستثمرين|شويفات|لوتس|جولدن/.test(r)) return 'التجمع الخامس';
         return r;
-    }
-
-    function groupOf(label) {
-        for (var i = 0; i < REGION_GROUPS.length; i++) if (REGION_GROUPS[i].test.test(label)) return REGION_GROUPS[i];
-        return null;
-    }
-
-    function regionBuckets(regions, regionNames) {
-        var out = [], i, g, bucket, other = [];
-        for (i = 0; i < REGION_GROUPS.length; i++) out.push({ key: REGION_GROUPS[i].key, label: REGION_GROUPS[i].label, count: 0, regions: [] });
-        for (i = 0; i < regionNames.length; i++) {
-            var name = regionNames[i], gg = groupOf(name);
-            if (!gg) { other.push(name); continue; }
-            for (g = 0; g < out.length; g++) {
-                if (out[g].key === gg.key) {
-                    bucket = out[g];
-                    bucket.count += regions[name];
-                    bucket.regions.push(name);
-                    break;
-                }
-            }
-        }
-        if (other.length) {
-            var oc = 0;
-            for (i = 0; i < other.length; i++) oc += regions[other[i]];
-            out.push({ key: 'other', label: 'مناطق تانية', count: oc, regions: other });
-        }
-        return out;
     }
 
     function regionCounts() {
@@ -328,21 +308,13 @@
             map[lab] = (map[lab] || 0) + 1;
         }
         for (var k in map) if (map.hasOwnProperty(k)) names.push(k);
-        names.sort(function (a, b) { return map[b] - map[a]; });
-        return { map: map, names: names };
+        return { map: map, names: sortRegions(names) };
     }
 
-    function renderRegionSheet(groupKey) {
-        var rc = regionCounts(), buckets = regionBuckets(rc.map, rc.names), html = '', b, j;
-        for (b = 0; b < buckets.length; b++) {
-            if (groupKey && buckets[b].key !== groupKey) continue;
-            if (!buckets[b].regions.length) continue;
-            html += '<div class="region-group-head">' + esc(buckets[b].label) + ' <b>' + buckets[b].count + '</b></div>';
-            var list = buckets[b].regions.slice();
-            list.sort(function (x, y) { return rc.map[y] - rc.map[x]; });
-            for (j = 0; j < list.length; j++) {
-                html += '<button type="button" class="region-item' + (list[j] === state.city ? ' is-on' : '') + '" data-city="' + esc(list[j]) + '"><span>' + esc(list[j]) + '</span><b>' + rc.map[list[j]] + '</b></button>';
-            }
+    function renderRegionSheet() {
+        var rc = regionCounts(), html = '', j;
+        for (j = 0; j < rc.names.length; j++) {
+            html += '<button type="button" class="region-item' + (rc.names[j] === state.city ? ' is-on' : '') + '" data-city="' + esc(rc.names[j]) + '"><span>' + esc(rc.names[j]) + '</span><b>' + rc.map[rc.names[j]] + '</b></button>';
         }
         document.getElementById('regionList').innerHTML = html;
     }
@@ -358,27 +330,15 @@
         var projectCount = 0, k;
         for (k in projects) if (projects.hasOwnProperty(k)) projectCount++;
 
-        var regionNames = [];
-        for (k in regions) if (regions.hasOwnProperty(k)) regionNames.push(k);
-        regionNames.sort(function (a, b) { return regions[b] - regions[a]; });
+        var regionNames = sortRegions(Object.keys(regions));
 
-        var chips = '';
-        var selected = state.city;
-        var picked = null, i2;
-        for (i2 = 0; i2 < regionNames.length; i2++) if (regionNames[i2] === selected) picked = selected;
-        var buckets = regionBuckets(regions, regionNames);
-        var selGroup = picked ? groupOf(picked) : null;
-        if (!picked) chips += '<button type="button" class="chip chip-on" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
-        else chips += '<button type="button" class="chip" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
-        for (i2 = 0; i2 < buckets.length; i2++) {
-            var bk = buckets[i2];
-            if (!bk.regions.length) continue;
-            var on = selGroup && selGroup.key === bk.key;
-            var lbl = (on && picked) ? (bk.label + ' · ' + picked) : bk.label;
-            chips += '<button type="button" class="chip' + (on ? ' chip-on' : '') + '" data-group="' + bk.key + '">' + esc(lbl) + ' <b>' + bk.count + '</b> ▾</button>';
+        var chips = '<button type="button" class="chip' + (state.city === 'all' ? ' chip-on' : '') + '" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
+        var i2;
+        for (i2 = 0; i2 < regionNames.length; i2++) {
+            chips += '<button type="button" class="chip' + (regionNames[i2] === state.city ? ' chip-on' : '') + '" data-city="' + esc(regionNames[i2]) + '">' + esc(regionNames[i2]) + ' <b>' + regions[regionNames[i2]] + '</b></button>';
         }
         document.getElementById('chips').innerHTML = chips;
-        renderRegionSheet(null);
+        renderRegionSheet();
 
         var latest = '';
         for (var u = 0; u < UNITS.length; u++) if (UNITS[u].updated > latest) latest = UNITS[u].updated;
@@ -460,16 +420,10 @@
         for (var st in statuses) if (statuses.hasOwnProperty(st) && st) statusOptions.push({ value: st, label: st });
 
         var rcF = regionCounts(), regCount = rcF.map, regNames = rcF.names, ri;
-        var rb = regionBuckets(regCount, regNames), regionHtml = '<label class="pill"><span>المنطقة</span><select data-key="city">';
+        var regionHtml = '<label class="pill"><span>المنطقة</span><select data-key="city">';
         regionHtml += '<option value="all"' + (state.city === 'all' ? ' selected' : '') + '>كل المناطق</option>';
-        for (ri = 0; ri < rb.length; ri++) {
-            if (!rb[ri].regions.length) continue;
-            regionHtml += '<optgroup label="' + esc(rb[ri].label) + '">';
-            var rlist = rb[ri].regions.slice().sort(function (x, y) { return regCount[y] - regCount[x]; });
-            for (var rj = 0; rj < rlist.length; rj++) {
-                regionHtml += '<option value="' + esc(rlist[rj]) + '"' + (rlist[rj] === state.city ? ' selected' : '') + '>' + esc(rlist[rj]) + ' (' + regCount[rlist[rj]] + ')</option>';
-            }
-            regionHtml += '</optgroup>';
+        for (ri = 0; ri < regNames.length; ri++) {
+            regionHtml += '<option value="' + esc(regNames[ri]) + '"' + (regNames[ri] === state.city ? ' selected' : '') + '>' + esc(regNames[ri]) + ' (' + regCount[regNames[ri]] + ')</option>';
         }
         regionHtml += '</select></label>';
         var html = regionHtml + pill('المشروع', 'project', projectOptions, state.project) +
@@ -746,16 +700,6 @@
         if (rm) rm.onclick = function (e) { if (e.target === rm) closeReel(); };
 
         document.getElementById('q').oninput = function () { state.search = this.value; renderGrid(); };
-
-        document.getElementById('chips').addEventListener('click', function (e) {
-            var t = e.target;
-            while (t && t !== this && !t.getAttribute('data-group')) t = t.parentNode;
-            if (!t || t === this) return;
-            var sh = document.getElementById('regionSheet');
-            var gk = t.getAttribute('data-group');
-            renderRegionSheet(gk);
-            sh.style.display = 'block';
-        }, true);
 
         var rs = document.getElementById('regionSearch');
         if (rs) rs.oninput = function () {
