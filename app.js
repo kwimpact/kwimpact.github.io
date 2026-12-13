@@ -1517,7 +1517,7 @@
 
     function loadKB() {
         var xhr = new XMLHttpRequest();
-        xhr.open('GET', './kb/fahmy_kb.json?v=3', true);
+        xhr.open('GET', './kb/fahmy_kb.json?v=4', true);
         xhr.onreadystatechange = function () {
             if (xhr.readyState !== 4) return;
             if (xhr.status >= 200 && xhr.status < 300) {
@@ -1541,16 +1541,94 @@
         return score;
     }
 
+    function arDate(iso) {
+        var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return String(iso || '');
+        return parseInt(m[3], 10) + ' ' + (MONTHS[parseInt(m[2], 10) - 1] || '') + ' ' + m[1];
+    }
+
+    function matchedTokenCount(qTokens, text) {
+        var words = tokensOf(text), i, j, n = 0;
+        for (i = 0; i < qTokens.length; i++) {
+            var q = qTokens[i];
+            if (q.length < 3) continue;
+            for (j = 0; j < words.length; j++) {
+                var w = words[j];
+                if (q === w || (q.length >= 4 && w.length >= 4 && lev(q, w) <= 1)) { n++; break; }
+            }
+        }
+        return n;
+    }
+
+    function kbScore(qTokens, f) {
+        var qWords = tokensOf(f.q), kWords = tokensOf((f.k || []).join(' ')), i, j, s = 0, mc = 0, bl = 0, hit, w;
+        for (i = 0; i < qTokens.length; i++) {
+            var q = qTokens[i];
+            if (q.length < 3) continue;
+            hit = 0;
+            for (j = 0; j < qWords.length; j++) {
+                w = qWords[j];
+                if (q === w || (q.length >= 4 && w.length >= 4 && lev(q, w) <= 1)) { hit = 4; break; }
+            }
+            if (!hit) {
+                for (j = 0; j < kWords.length; j++) {
+                    w = kWords[j];
+                    if (q === w || (q.length >= 4 && w.length >= 4 && lev(q, w) <= 1)) { hit = 1; break; }
+                }
+            }
+            if (hit) { s += hit; mc++; if (q.length > bl) bl = q.length; }
+        }
+        return { s: s, mc: mc, bl: bl };
+    }
+
+    var AREA_UNCOVERED = [
+        ['الرحاب', 'الرحاب'], ['مدينتي', 'مدينتي'], ['العبور', 'العبور'], ['بدر', 'مدينة بدر'],
+        ['الشروق', 'الشروق'], ['حدائق أكتوبر', 'حدائق أكتوبر'], ['حدائق اكتوبر', 'حدائق أكتوبر'],
+        ['المنيا', 'المنيا'], ['اسيوط', 'أسيوط'], ['أسيوط', 'أسيوط'], ['طنطا', 'طنطا'],
+        ['الاسكندرية', 'الإسكندرية'], ['الإسكندرية', 'الإسكندرية'], ['بورسعيد', 'بورسعيد'],
+        ['الاسماعيلية', 'الإسماعيلية'], ['أسوان', 'أسوان'], ['اسوان', 'أسوان'], ['الاقصر', 'الأقصر'],
+        ['شرم الشيخ', 'شرم الشيخ'], ['الغردقة', 'الغردقة'], ['الغردقه', 'الغردقة'],
+        ['مرسى علم', 'مرسى علم'], ['العين السخنة', 'العين السخنة']
+    ];
+
+    function uncoveredArea(qLoose) {
+        var i;
+        for (i = 0; i < AREA_UNCOVERED.length; i++) {
+            if (qLoose.indexOf(looseNorm(AREA_UNCOVERED[i][0])) >= 0) return AREA_UNCOVERED[i][1];
+        }
+        return null;
+    }
+
+    function ourRegionsLine() {
+        var gs = regionGroups(), out = [], i;
+        for (i = 0; i < gs.order.length; i++) out.push(gs.order[i]);
+        return out.join(' · ');
+    }
+
+    function psmAnswer(label) {
+        var city = kbCity(label), p, dev, listed, out;
+        if (!city) return null;
+        p = city.profile || {};
+        dev = p.psm_developer || (city.avg != null ? { value: city.avg, range: city.range, date: city.date } : null);
+        listed = p.psm_listed || null;
+        if (!dev && !listed) return null;
+        out = '<b>سعر المتر في ' + esc(city.name) + '</b>:';
+        if (dev && dev.value != null) out += '<br>سعر المطور <b>' + nf(dev.value) + '</b> ج.م/م²' + (dev.range ? ' (النطاق ' + esc(dev.range) + ')' : '') + (dev.date ? ' — تحديث ' + esc(arDate(dev.date)) : '');
+        if (listed && listed.value != null) out += '<br>سعر الإعلانات <b>' + nf(listed.value) + '</b> ج.م/م²' + (listed.date ? ' — تحديث ' + esc(arDate(listed.date)) : '');
+        out += '<br><small>سعر المطور هو اللي المطور بيبيعه بيه. سعر الإعلانات رقم مطلوب في إعلانات معروضة، مش بيع فعلي.</small>';
+        return out;
+    }
+
     function kbAnswer(q) {
         if (!KB) return null;
         var qTokens = tokensOf(q), i, best = null, bestScore = 0, score;
 
         for (i = 0; i < KB.faqs.length; i++) {
             var f = KB.faqs[i];
-            score = overlapScore(qTokens, f.q + ' ' + (f.k || []).join(' '));
-            if (score > bestScore) { bestScore = score; best = { a: f.a, q: f.q, tag: f.t, src: (f.s || []).join(', ') }; }
+            var sc = kbScore(qTokens, f);
+            if (sc.s > bestScore) { bestScore = sc.s; best = { a: f.a, q: f.q, tag: f.t, mc: sc.mc, bl: sc.bl }; }
         }
-        if (best && bestScore >= 3) {
+        if (best && (bestScore >= 8 || (bestScore >= 4 && best.mc >= 2) || (best.mc >= 1 && best.bl >= 6))) {
             return esc(best.a);
         }
 
@@ -1582,18 +1660,33 @@
                 score = overlapScore(qTokens, (it.examples || []).join(' ') + ' ' + (it.keywords || []).join(' '));
                 if (score > iScore) { iScore = score; iBest = it; }
             }
-            if (iBest && iScore >= 2 && iBest.reply) return esc(iBest.reply);
+            if (iBest && iScore >= 2 && iBest.reply) {
+                var needsNumbers = /حس|احسب|قسط|عائد|roi/i.test(iBest.reply) || /حس|احسب/i.test((iBest.keywords || []).join(' '));
+                if (!needsNumbers || /\d/.test(String(toEn(q))) || /احسب|احسبلي|احسبهالي/.test(q)) return esc(iBest.reply);
+            }
         }
         return null;
     }
 
     function chatAnswer(q) {
         var t = looseNorm(q), qTokens = tokensOf(q), pool = visibleUnits(), hits = [], i;
-        // سؤال عن سعر متر منطقة (مش وحدة محددة) → القاعدة الأول
+        // سؤال عن سعر متر منطقة: لازم يخص المنطقة اللي اتسألت، وميتحولش لبحث وحدات
         var isRegionPsm = /(سعر|بكام|اسعار|أسعار)\s*(المتر|متر)/.test(t);
         if (isRegionPsm && !/\d/.test(t)) {
+            var psmReg = regionInQuestion(q), psmAns;
+            if (psmReg) {
+                psmAns = psmAnswer(psmReg);
+                if (psmAns) return psmAns;
+                return 'مفيش عندي بيانات عن سعر المتر في ' + esc(psmReg) + ' نفسها. عندنا بيانات عن: ' + esc(ourRegionsLine()) + '.';
+            }
             var kbFirst = kbAnswer(q);
             if (kbFirst) return kbFirst;
+            return 'سعر المتر بيختلف من منطقة للتانية. قولي المنطقة: ' + esc(ourRegionsLine()) + '؟';
+        }
+        // سؤال قانوني أو ضريبي مش بحث وحدات
+        if (/(ضريبه|ضريبة|شهر عقاري|شهر العقاري|تسجيل|توكيل|رسوم|عقد|قانون|تمليك|تصرف|محامي|محكمه|محكمة|نزاع|ايجار قديم|إيجار قديم)/.test(t)) {
+            var legalAns = kbAnswer(q);
+            if (legalAns) return legalAns;
         }
         if (!pool.length) return 'لسه بحمّل الوحدات، جرّب بعد ثانية.';
 
@@ -1606,6 +1699,10 @@
             if (!regions.hasOwnProperty(k)) continue;
             if (alias && looseNorm(k).indexOf(looseNorm(alias)) >= 0) { regionHit = k; break; }
             if (t.indexOf(looseNorm(k)) >= 0 || fuzzyHas(qTokens, k)) { regionHit = k; break; }
+        }
+        var unkArea = regionHit ? null : uncoveredArea(t);
+        if (unkArea) {
+            return 'مفيش عندي بيانات عن ' + esc(unkArea) + '. الوحدات المتاحة عندنا دلوقتي في: ' + esc(ourRegionsLine()) + '.';
         }
         var projectHit = null;
         for (i = 0; i < pool.length; i++) {
@@ -1636,7 +1733,7 @@
             if (wantPrice && (u.price == null || u.price > wantPrice)) continue;
             hits.push(u);
         }
-        var UNIT_WORDS = ['شقه', 'شقة', 'وحدات', 'وحده', 'وحدة', 'متر', 'مساحه', 'مساحة', 'سعر', 'اسعار', 'أسعار', 'مليون', 'فوري', 'قريب'];
+        var UNIT_WORDS = ['شقه', 'شقة', 'وحدات', 'وحده', 'وحدة', 'متر', 'مساحه', 'مساحة', 'مليون', 'فوري', 'قريب'];
         var hasUnitWord = false, wi;
         for (wi = 0; wi < UNIT_WORDS.length; wi++) if (t.indexOf(looseNorm(UNIT_WORDS[wi])) >= 0) { hasUnitWord = true; break; }
         var unitSignal = !!(projectHit || wantArea || wantPrice || wantFawri || wantQarib || hasUnitWord);
