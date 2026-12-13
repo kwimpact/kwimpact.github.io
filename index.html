@@ -691,7 +691,7 @@ body.in-sell .fab-bubble { opacity: 0; pointer-events: none; }
     function goForm() {
         var sec = document.getElementById('sellForm') || document.getElementById('sell');
         if (!sec) { return; }
-        var y = sec.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 84;
+        var y = sec.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 142;
         var smooth = 'scrollBehavior' in document.documentElement.style;
         try { window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' }); }
         catch (e) { window.scrollTo(0, y); }
