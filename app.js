@@ -286,9 +286,9 @@
         var picked = null, i2;
         for (i2 = 0; i2 < regionNames.length; i2++) if (regionNames[i2] === selected) picked = selected;
         if (!picked) {
-            chips += '<button type="button" class="chip chip-on" data-city="all">كل المناطق <b>' + vis.length + '</b></button>';
+            chips += '<button type="button" class="chip chip-on" data-city="all">كل الوحدات <b>' + vis.length + '</b></button>';
         } else {
-            chips += '<button type="button" class="chip" data-city="all">كل المناطق</button>';
+            chips += '<button type="button" class="chip" data-city="all">كل الوحدات</button>';
             chips += '<button type="button" class="chip chip-on" data-city="' + esc(picked) + '">' + esc(picked) + ' <b>' + regions[picked] + '</b></button>';
         }
         for (i2 = 0; i2 < regionNames.length && i2 < 4; i2++) {
