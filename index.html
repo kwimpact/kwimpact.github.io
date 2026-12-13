@@ -32,6 +32,52 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" />
 <link rel="stylesheet" href="./assets/preview.css?v=4" />
+<style>
+/* ===== قسم تسجيل وحدات الريسيل ===== */
+.sell-sec { background: linear-gradient(180deg, #fbf7f4 0%, #f6ece7 100%); padding: 34px 0 44px; }
+.sell-head { text-align: center; max-width: 640px; margin: 0 auto 18px; padding: 0 4px; }
+.sell-kicker { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .3px; color: var(--brand); background: #fff; border: 1px solid rgba(142,27,46,.18); border-radius: 999px; padding: 5px 12px; margin-bottom: 10px; }
+.sell-head h2 { font-size: 23px; font-weight: 800; color: var(--ink); margin: 0 0 8px; }
+.sell-head p { font-size: 14px; line-height: 1.85; color: var(--ink-2); margin: 0 0 16px; }
+.sell-btn { display: inline-flex; align-items: center; gap: 8px; background: var(--brand); color: #fff; border: 0; border-radius: 14px; padding: 13px 26px; font-family: inherit; font-size: 15px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 22px -8px rgba(142,27,46,.55); }
+.sell-btn:active { transform: scale(.98); }
+.sell-btn svg { width: 18px; height: 18px; }
+
+.sell-form { background: #fff; border: 1px solid rgba(142,27,46,.14); border-radius: 18px; padding: 18px 15px 20px; box-shadow: 0 14px 34px -22px rgba(22,17,15,.45); max-width: 640px; margin: 0 auto; }
+.f-row { margin-bottom: 13px; }
+.f-lab { display: block; font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
+.f-lab .req { color: var(--brand); }
+.f-in, .f-sel, .f-ta { display: block; width: 100%; box-sizing: border-box; border: 1px solid rgba(74,64,56,.22); border-radius: 12px; background: #fff; color: var(--ink); font-family: inherit; font-size: 15px; padding: 12px 13px; outline: none; }
+.f-ta { min-height: 88px; line-height: 1.7; }
+.f-in:focus, .f-sel:focus, .f-ta:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(142,27,46,.10); }
+.f-err { display: none; color: #a3122a; font-size: 12px; margin-top: 5px; font-weight: 600; }
+.f-row.has-err .f-in, .f-row.has-err .f-sel, .f-row.has-err .f-ta { border-color: #c0243c; background: #fff7f8; }
+.f-row.has-err .f-err { display: block; }
+.f-two { display: flex; gap: 10px; }
+.f-two > .f-row { flex: 1 1 0; min-width: 0; }
+.f-submit { display: block; width: 100%; border: 0; border-radius: 14px; background: var(--brand); color: #fff; font-family: inherit; font-size: 16px; font-weight: 800; padding: 15px; box-shadow: 0 10px 22px -8px rgba(142,27,46,.55); }
+.f-submit:active { transform: scale(.99); }
+.f-submit[disabled] { opacity: .65; }
+.f-note { margin: 10px 2px 0; font-size: 11.5px; color: var(--ink-3); text-align: center; line-height: 1.7; }
+.f-done { display: none; background: #fff; border: 1px solid rgba(142,27,46,.14); border-radius: 18px; padding: 28px 18px; text-align: center; max-width: 640px; margin: 0 auto; box-shadow: 0 14px 34px -22px rgba(22,17,15,.45); }
+.f-done h3 { font-size: 19px; font-weight: 800; color: var(--ink); margin: 0 0 8px; }
+.f-done p { font-size: 14px; color: var(--ink-2); line-height: 1.85; margin: 0 0 14px; }
+.f-done .ok-ring { width: 62px; height: 62px; border-radius: 50%; background: rgba(142,27,46,.08); display: inline-block; line-height: 62px; margin-bottom: 12px; }
+.f-done .ok-ring svg { width: 30px; height: 30px; vertical-align: middle; }
+.f-fail { display: none; background: #fff7f8; border: 1px solid rgba(192,36,60,.3); border-radius: 12px; padding: 12px 13px; font-size: 13px; color: #8e1b2e; line-height: 1.8; margin-bottom: 12px; }
+.f-fail a { color: #8e1b2e; font-weight: 800; }
+/* الهيدر يبقى معتم تماماً فوق القسم */
+.topbar { background: #fff; }
+/* الزرار العايم يختفي وهو جوه قسم الفورم */
+.fab, .fab-label, .fab-bubble { transition: transform .28s ease, opacity .28s ease; }
+body.in-sell .fab { transform: translateY(96px); opacity: 0; pointer-events: none; }
+body.in-sell .fab-label { transform: translateY(96px); opacity: 0; pointer-events: none; }
+body.in-sell .fab-bubble { opacity: 0; pointer-events: none; }
+@media (max-width: 430px) {
+  .sell-head h2 { font-size: 21px; }
+  .sell-form, .f-done { margin: 0 -10px; }
+}
+</style>
 </head>
 <body>
 
@@ -222,6 +268,176 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
     </div>
 </section>
 
+<section class="sec sell-sec" id="sell">
+    <div class="container">
+        <div class="sell-head">
+            <span class="sell-kicker">للملاك</span>
+            <h2>معاك وحدة وعايز تبيعها؟</h2>
+            <p>ابعتلنا تفاصيل وحدتك — المنطقة، الكمبوند، المساحة، والسعر — وإحنا هنسوقهالك ونعرضها على عملائنا.</p>
+        </div>
+
+        <form class="sell-form" id="sellForm" novalidate>
+            <div class="f-fail" id="sfFail">مقدرناش نبعت الطلب دلوقتي. جرّب تاني، أو ابعتلنا على واتساب <a href="https://wa.me/201106682232">+20 110 668 2232</a></div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfName">الاسم بالكامل <span class="req">*</span></label>
+                <input class="f-in" id="sfName" name="entry.1847999130" type="text" autocomplete="name" placeholder="اكتب اسمك" />
+                <span class="f-err">اكتب اسمك بالكامل</span>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfPhone">رقم الهاتف / واتساب <span class="req">*</span></label>
+                <input class="f-in" id="sfPhone" name="entry.2104565788" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" />
+                <span class="f-err">اكتب رقم موبايل صحيح</span>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfRegion">المنطقة <span class="req">*</span></label>
+                <select class="f-sel" id="sfRegion" name="entry.1798863187">
+                    <option value="">اختار المنطقة</option>
+                    <option>القاهرة الجديدة (التجمع الخامس والأول)</option>
+                    <option>العاصمة الإدارية الجديدة</option>
+                    <option>6 أكتوبر/ الشيخ زايد</option>
+                    <option>العلمين (الساحل الشمالي)</option>
+                    <option>العين السخنة (مدينة الجلالة)</option>
+                    <option>منطقة تانية</option>
+                </select>
+                <span class="f-err">اختار المنطقة</span>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfCompound">اسم الكمبوند أو المنطقة بالتفصيل <span class="req">*</span></label>
+                <input class="f-in" id="sfCompound" name="entry.279928530" type="text" placeholder="مثال: ماونتن فيو iCity" />
+                <span class="f-err">اكتب اسم الكمبوند</span>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfType">نوع الوحدة <span class="req">*</span></label>
+                <select class="f-sel" id="sfType" name="entry.1570606875">
+                    <option value="">اختار نوع الوحدة</option>
+                    <option>شقة</option>
+                    <option>فيلا مستقلة</option>
+                    <option>تاون هاوس</option>
+                    <option>توين هاوس</option>
+                    <option>دوبلكس</option>
+                    <option>بنتهاوس</option>
+                    <option>مكتب اداري</option>
+                    <option>محل تجاري</option>
+                    <option>نوع تاني</option>
+                </select>
+                <span class="f-err">اختار نوع الوحدة</span>
+            </div>
+
+            <div class="f-two">
+                <div class="f-row">
+                    <label class="f-lab" for="sfArea">المساحة (م²) <span class="req">*</span></label>
+                    <input class="f-in" id="sfArea" name="entry.1821011994" type="text" inputmode="numeric" placeholder="مثال: 120" />
+                    <span class="f-err">اكتب المساحة</span>
+                </div>
+                <div class="f-row">
+                    <label class="f-lab" for="sfPrice">السعر المطلوب (مليون) <span class="req">*</span></label>
+                    <input class="f-in" id="sfPrice" name="entry.396016779" type="text" inputmode="decimal" placeholder="مثال: 4.5" />
+                    <span class="f-err">اكتب السعر</span>
+                </div>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfCommit">عشان نسوّق وحدتك بسرعة <span class="req">*</span></label>
+                <select class="f-sel" id="sfCommit" name="entry.872251525">
+                    <option value="">اختار</option>
+                    <option>هبعت البيانات الحالية وأكمل التفاصيل مع السيلز.</option>
+                    <option>أيوه، هكمل بيانات وحدتي ونبدأ الشغل عليها.</option>
+                </select>
+                <span class="f-err">اختار واحد من الاختيارين</span>
+            </div>
+
+            <div class="f-two">
+                <div class="f-row">
+                    <label class="f-lab" for="sfBeds">عدد غرف النوم</label>
+                    <select class="f-sel" id="sfBeds" name="entry.898262808">
+                        <option value="">مش مهم</option>
+                        <option>1</option><option>2</option><option>3</option><option>4</option><option>أكتر من 4</option>
+                    </select>
+                </div>
+                <div class="f-row">
+                    <label class="f-lab" for="sfBaths">عدد الحمامات</label>
+                    <select class="f-sel" id="sfBaths" name="entry.1068014781">
+                        <option value="">مش مهم</option>
+                        <option>1</option><option>2</option><option>3</option><option>4</option><option>أكتر من 4</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfWhen">إمتى بتفكر تبيع؟</label>
+                <select class="f-sel" id="sfWhen" name="entry.454659008">
+                    <option value="">اختار</option>
+                    <option>محتاج أبيع في أسرع وقت</option>
+                    <option>خلال شهر</option>
+                    <option>خلال 3 شهور</option>
+                    <option>مش مستعجل</option>
+                    <option>أنا بس عايز أعرف سعر وحدتي في السوق</option>
+                </select>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfStatus">حالة الوحدة</label>
+                <select class="f-sel" id="sfStatus" name="entry.822412889">
+                    <option value="">اختار</option>
+                    <option>استلام فوري</option>
+                    <option>تحت الانشاء</option>
+                </select>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfFinish">حالة التشطيب</label>
+                <select class="f-sel" id="sfFinish" name="entry.1743879757">
+                    <option value="">اختار</option>
+                    <option>بدون تشطيب</option>
+                    <option>نصف تشطيب</option>
+                    <option>تشطيب كامل</option>
+                    <option>تشطيب فاخر</option>
+                </select>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfPaid">المبلغ المدفوع تقريباً</label>
+                <select class="f-sel" id="sfPaid" name="entry.1734029212">
+                    <option value="">اختار</option>
+                    <option>الوحدة كاش / بدون أقساط</option>
+                    <option>من 25% – 50%</option>
+                    <option>أكثر من 50%</option>
+                </select>
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfPhotos">رابط صور الوحدة</label>
+                <input class="f-in" id="sfPhotos" name="entry.615684530" type="text" placeholder="لينك درايف أو واتساب" />
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfSales">مين السيلز اللي بعتلك اللينك؟</label>
+                <input class="f-in" id="sfSales" name="entry.1253887525" type="text" placeholder="اسم السيلز (لو موجود)" />
+            </div>
+
+            <div class="f-row">
+                <label class="f-lab" for="sfNotes">تفاصيل إضافية</label>
+                <textarea class="f-ta" id="sfNotes" name="entry.393821328" placeholder="أي حاجة تحب تقولها عن الوحدة"></textarea>
+            </div>
+
+            <button class="f-submit" id="sfSend" type="submit">ابعت بيانات وحدتك</button>
+            <p class="f-note">هنكلمك على واتساب في أقرب وقت. البيانات بتوصل لفريق KW IMPACT بس.</p>
+        </form>
+
+        <div class="f-done" id="sellDone">
+            <span class="ok-ring"><svg viewBox="0 0 24 24" fill="none" stroke="#8e1b2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span>
+            <h3>وصلنا طلبك</h3>
+            <p>فريق KW IMPACT هيكلمك على واتساب في أقرب وقت يظبط معاك تفاصيل وحدتك.</p>
+            <a class="sell-btn" href="https://wa.me/201106682232">كلمنا على واتساب</a>
+        </div>
+    </div>
+</section>
+
 <footer class="foot">
     <div class="container">
         <div class="foot-top">
@@ -312,5 +528,143 @@ window.KW_TRACKING = { metaPixelId: '', ga4Id: '' };
 
 <script src="./pdf.js?v=4"></script>
 <script src="./assets/preview.js?v=8"></script>
+<script>
+/* فورم تسجيل الوحدات — بيبعت على نفس فورم جوجل (formResponse) */
+(function () {
+    var form = document.getElementById('sellForm');
+    if (!form) { return; }
+    var ENDPOINT = 'https://docs.google.com/forms/d/e/1FAIpQLSePWNbPWohXsly6xYYOPECFLclMdBWLHEI1x_viRJ5UTb2vzg/formResponse';
+    var done = document.getElementById('sellDone');
+    var fail = document.getElementById('sfFail');
+    var btn = document.getElementById('sfSend');
+    var busy = false;
+
+    function rowOf(el) {
+        while (el && el !== form) {
+            if (el.className && (' ' + el.className + ' ').indexOf(' f-row ') > -1) { return el; }
+            el = el.parentNode;
+        }
+        return null;
+    }
+    function mark(el, bad) {
+        var r = rowOf(el);
+        if (!r) { return; }
+        var c = (' ' + r.className + ' ').replace(' has-err ', ' ');
+        if (bad) { c = c + ' has-err'; }
+        r.className = c.replace(/^\s+|\s+$/g, '');
+    }
+    function digits(v) { return (v || '').replace(/[^0-9]/g, ''); }
+
+    var REQUIRED = ['sfName', 'sfPhone', 'sfRegion', 'sfCompound', 'sfType', 'sfArea', 'sfPrice', 'sfCommit'];
+
+    function validate() {
+        var bad = 0, first = null, i, el, ok;
+        for (i = 0; i < REQUIRED.length; i++) {
+            el = document.getElementById(REQUIRED[i]);
+            if (!el) { continue; }
+            ok = !!(el.value && el.value.replace(/\s/g, '') !== '');
+            if (el.id === 'sfPhone') {
+                var d = digits(el.value);
+                ok = d.length >= 10 && d.length <= 15;
+            }
+            if (!ok) { mark(el, true); bad++; if (!first) { first = el; } } else { mark(el, false); }
+        }
+        if (first && first.focus) { first.focus(); }
+        return bad === 0;
+    }
+
+    function buildFormData() {
+        var fd = new FormData();
+        var els = form.getElementsByTagName('*');
+        for (var i = 0; i < els.length; i++) {
+            var el = els[i];
+            var nm = el.name;
+            if (nm && nm.indexOf('entry.') === 0 && typeof el.value === 'string' && el.value !== '') {
+                fd.append(nm, el.value);
+            }
+        }
+        fd.append('fvv', '1');
+        fd.append('pageHistory', '0,1');
+        fd.append('draftResponse', '[]');
+        fd.append('fbzx', String(Date.now()));
+        return fd;
+    }
+
+    function showDone() {
+        if (done && done.style.display === 'block') { return; }
+        form.style.display = 'none';
+        if (fail) { fail.style.display = 'none'; }
+        if (done) {
+            done.style.display = 'block';
+            if (done.scrollIntoView) { done.scrollIntoView({ block: 'center' }); }
+        }
+    }
+
+    function showFail() {
+        if (fail) { fail.style.display = 'block'; }
+        btn.disabled = false;
+        btn.innerHTML = 'ابعت بيانات وحدتك';
+        busy = false;
+    }
+
+    /* fallback للمتصفحات القديمة اللي مفيهاش fetch */
+    function postViaIframe() {
+        var ifr = document.createElement('iframe');
+        ifr.name = 'sfTarget';
+        ifr.style.display = 'none';
+        document.body.appendChild(ifr);
+        form.target = 'sfTarget';
+        form.action = ENDPOINT;
+        form.method = 'POST';
+        form.submit();
+        setTimeout(showDone, 2500);
+    }
+
+    form.onsubmit = function (e) {
+        if (e && e.preventDefault) { e.preventDefault(); }
+        if (busy) { return false; }
+        if (!validate()) { return false; }
+        if (!window.fetch || !window.FormData) { postViaIframe(); return false; }
+        busy = true;
+        btn.disabled = true;
+        btn.innerHTML = 'بنجهز الطلب…';
+        if (fail) { fail.style.display = 'none'; }
+        try {
+            fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', body: buildFormData() })
+                .then(showDone, showFail);
+        } catch (err) {
+            showFail();
+        }
+        return false;
+    };
+})();
+</script>
+<script>
+/* يخفي زرار فهمي وهو جوه قسم تسجيل الوحدات عشان ميغطيش أي حقل */
+(function () {
+    var sec = document.getElementById('sell');
+    if (!sec) { return; }
+    var on = false, t = null;
+    function apply() {
+        var r = sec.getBoundingClientRect();
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        var inside = r.top < vh - 90 && r.bottom > 120;
+        if (inside !== on) {
+            on = inside;
+            var c = (' ' + document.body.className + ' ').replace(' in-sell ', ' ');
+            if (inside) { c = c + ' in-sell'; }
+            document.body.className = c.replace(/^\s+|\s+$/g, '');
+        }
+    }
+    function onScroll() {
+        if (t) { return; }
+        t = setTimeout(function () { t = null; apply(); }, 90);
+    }
+    window.addEventListener('scroll', onScroll, false);
+    window.addEventListener('resize', onScroll, false);
+    apply();
+    setTimeout(apply, 600);
+})();
+</script>
 </body>
 </html>
